@@ -15,16 +15,12 @@ class dbe_intf_class:
     def print_ver_info(self):
         print('Checking Versions')
         ver_base = dbe_mm.ADDR_DBE_PROTO_TOP_FPGA_VER
-        build_day_month_year=self.mem.read(ver_base+dbe_mm.ADDR_AXIMM_FPGA_VERSION_BUILD_DAY_MONTH_YEAR,1)
-        build_hh_mm_ss=self.mem.read(ver_base+dbe_mm.ADDR_AXIMM_FPGA_VERSION_BUILD_HH_MM_SS,1)
-        build_semantic_ver=self.mem.read(ver_base+dbe_mm.ADDR_AXIMM_FPGA_VERSION_SEMANTIC_VERSION,1)
-        build_git_hash=self.mem.read(ver_base+dbe_mm.ADDR_AXIMM_FPGA_VERSION_GIT_HASH,1)
-        print(f"build_day_month_year = {build_day_month_year.hexdump(4)}")
-        print(f"build_hh_mm_ss = {build_hh_mm_ss.hexdump(4)}")
-        print(f"build_semantic_ver = {build_semantic_ver.hexdump(4)}")
-        print(f"build_git_hash = {build_git_hash.hexdump(4)}")
-        
-
+        versions=self.mem.read(ver_base+dbe_mm.ADDR_AXIMM_FPGA_VERSION_BUILD_DAY_MONTH_YEAR,4)
+        #print(f"build_day_month_year = {build_day_month_year.hexdump(4)}")
+        #print(f"build_hh_mm_ss = {build_hh_mm_ss.hexdump(4)}")
+        #print(f"build_semantic_ver = {build_semantic_ver.hexdump(4)}")
+        #print(f"build_git_hash = {build_git_hash.hexdump(4)}")
+        print(f"FPGA Version: dmy: 0x{versions.data[0]:0>8X} hhmmss: 0x{versions.data[1]:0>8X} semanticv: 0x{versions.data[2]:0>8X} githash: 0x{versions.data[3]:0>8X}")
 
 
 if __name__=="__main__":
