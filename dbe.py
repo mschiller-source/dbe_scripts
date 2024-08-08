@@ -9,9 +9,11 @@ import dbe_proto_top_consts as dbe_mm
 
 class dbe_intf_class:
     def __init__(self, base_addr):
+        print(f"Initing Baseaddr = 0x{base_addr}")
         self.base_addr = base_addr #0xF9100000
         self.mem = devmem.DevMem(self.base_addr, dbe_mm.DBE_PROTO_TOP_SIZE, "/dev/mem", 0)
     def print_ver_info(self):
+        print('Checking Versions')
         ver_base = dbe_mm.ADDR_DBE_PROTO_TOP_FPGA_VER
         build_day_month_year=self.mem.read(ver_base+dbe_mm.ADDR_AXIMM_FPGA_VERSION_BUILD_DAY_MONTH_YEAR,4)
         build_hh_mm_ss=self.mem.read(ver_base+dbe_mm.ADDR_AXIMM_FPGA_VERSION_BUILD_HH_MM_SS,4)
