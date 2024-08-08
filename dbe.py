@@ -11,7 +11,7 @@ import devmem
 # (It is checked in under siriushdl, but since this script is designed to run on the SoC the loaded FPGA can change siriushdl versions)
 import dbe_proto_top_consts as dbe_mm
 
-
+import argparse
 
 class dbe_intf_class:
     def __init__(self, base_addr):
@@ -105,8 +105,18 @@ class dbe_intf_class:
 
 if __name__=="__main__":
     #print('Running Main')
+    parser = argparse.ArgumentParser()
+    parser.add_argument("-c", "--clocks", help = "Verify Clock Outputs")
+    parser.add_argument("-v", "--version", help = "Print Versions")
+    parser.add_argument("-r", "--release_reset", help = "Release Reset Versions")
+
     dbe=dbe_intf_class(0xF9100000)
-    dbe.print_ver_info()
-    dbe.release_resets()
-    dbe.estimate_clock_frequency(4)
+    args = parser.parse_args()
+    if args.clocks:
+        dbe.estimate_clock_frequency(4)
+    if args.version:
+        dbe.print_ver_info()
+    if args.release_reset:
+        dbe.release_resets()
+    
 
