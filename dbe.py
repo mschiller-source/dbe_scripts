@@ -9,7 +9,7 @@ import dbe_proto_top_consts as dbe_mm
 
 class dbe_intf_class:
     def __init__(self, base_addr):
-        print(f"Initing Baseaddr = 0x{base_addr}")
+        print(f"Initing Baseaddr = 0x{hex(base_addr)}")
         self.base_addr = base_addr #0xF9100000
         self.mem = devmem.DevMem(self.base_addr, dbe_mm.DBE_PROTO_TOP_SIZE, "/dev/mem", 0)
     def print_ver_info(self):
@@ -30,5 +30,5 @@ class dbe_intf_class:
 if __name__=="__main__":
     print('Running Main')
     dbe=dbe_intf_class(0xF9100000)
-    dbe.print_ver_info
+    dbe.print_ver_info()
 
