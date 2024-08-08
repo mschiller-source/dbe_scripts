@@ -106,20 +106,17 @@ class dbe_intf_class:
 if __name__=="__main__":
     #print('Running Main')
     parser = argparse.ArgumentParser()
-    parser.add_argument("-c", "--clocks", help = "Verify Clock Outputs")
-    parser.add_argument("-v", "--version", help = "Print Versions")
-    parser.add_argument("-r", "--release_reset", help = "Release Reset Versions")
+    parser.add_argument("-c", "--clocks", default=1, type=int, choices=range(1, 4), help = "Verify Clock Outputs, parameter programs average time")
+    parser.add_argument("-v", "--version", action='store_true', help = "Print Versions")
+    parser.add_argument("-r", "--release_reset", action='store_true', help = "Release Reset Versions")
 
     dbe=dbe_intf_class(0xF9100000)
     args = parser.parse_args()
     if args.clocks:
-        if int(args.clocks)>0:
-            dbe.estimate_clock_frequency(int(args.clocks))
+        dbe.estimate_clock_frequency(int(args.clocks))
     if args.version:
-        if int(args.version)>0:
-            dbe.print_ver_info()
+        dbe.print_ver_info()
     if args.release_reset:
-        if int(args.release_reset)>0:
-            dbe.release_resets()
+        dbe.release_resets()
     
 
