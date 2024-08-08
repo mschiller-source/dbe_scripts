@@ -60,43 +60,47 @@ class dbe_intf_class:
         end_status=self.mem.read(dbe_mm.ADDR_DBE_PROTO_TOP_CLOCKCHECK,5)
         print(f"StartPllStatus = 0x{start_status.data[0]:0>8X}\nEndPllStatus   = 0x{start_status.data[0]:0>8X}")
         if end_status.data[1]<start_status.data[1]:
-            tend=int(end_status.data[1])+2^32
+            #print(f"Wrapping!")
+            tend=int(end_status.data[1])+2**32
             tstart=int(start_status.data[1])
         else:
             tend=int(end_status.data[1])
             tstart=int(start_status.data[1])         
         tcycles_elapsed = tend-tstart
-        tcycles_per_second = float(tcycles_elapsed)/sleeptime_in_seconds
+        tcycles_per_second = float(tcycles_elapsed)/sleeptime_in_seconds/1000000
         print(f"AXICountStart = 0x{start_status.data[1]:0>8X}\nAXICountEnd   = 0x{end_status.data[1]:0>8X}\nTcycles_elapsed = {tcycles_elapsed}\nEstimated AXI Clock Frequency = {tcycles_per_second} Expected 100M")
 
         if end_status.data[2]<start_status.data[2]:
-            tend=int(end_status.data[2])+2^32
+            #print(f"Wrapping!")
+            tend=int(end_status.data[2])+2**32
             tstart=int(start_status.data[2])
         else:
             tend=int(end_status.data[2])
             tstart=int(start_status.data[2])            
         tcycles_elapsed = tend-tstart
-        tcycles_per_second = float(tcycles_elapsed)/sleeptime_in_seconds
+        tcycles_per_second = float(tcycles_elapsed)/sleeptime_in_seconds/1000000
         print(f"DSPCountStart = 0x{start_status.data[2]:0>8X}\nDSPCountEnd   = 0x{end_status.data[2]:0>8X}\nTcycles_elapsed = {tcycles_elapsed}\nEstimated DSP Clock Frequency = {tcycles_per_second} Expected 275M")
 
         if end_status.data[3]<start_status.data[3]:
-            tend=int(end_status.data[3])+2^32
+            #print(f"Wrapping!")
+            tend=int(end_status.data[3])+2**32
             tstart=int(start_status.data[3])
         else:
             tend=int(end_status.data[3])
             tstart=int(start_status.data[3])            
         tcycles_elapsed = tend-tstart
-        tcycles_per_second = float(tcycles_elapsed)/sleeptime_in_seconds
+        tcycles_per_second = float(tcycles_elapsed)/sleeptime_in_seconds/1000000
         print(f"JESDFrameCountStart = 0x{start_status.data[3]:0>8X}\nJESDFrameCountEnd   = 0x{end_status.data[3]:0>8X}\nTcycles_elapsed = {tcycles_elapsed}\nEstimated JESDFrame Clock Frequency = {tcycles_per_second} Expected 200M")
 
         if end_status.data[4]<start_status.data[4]:
-            tend=int(end_status.data[4])+2^32
+            #print(f"Wrapping!")
+            tend=int(end_status.data[4])+2**32
             tstart=int(start_status.data[4])
         else:
             tend=int(end_status.data[4])
             tstart=int(start_status.data[4])           
         tcycles_elapsed = tend-tstart
-        tcycles_per_second = float(tcycles_elapsed)/sleeptime_in_seconds
+        tcycles_per_second = float(tcycles_elapsed)/sleeptime_in_seconds/1000000
         print(f"JESDXCVRCountStart = 0x{start_status.data[4]:0>8X}\nJESDXCVRCountEnd   = 0x{end_status.data[4]:0>8X}\nTcycles_elapsed = {tcycles_elapsed}\nEstimated JESDXCVR Clock Frequency = {tcycles_per_second} Expected: 412.5M")       
 
 if __name__=="__main__":
