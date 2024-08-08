@@ -112,11 +112,11 @@ if __name__=="__main__":
 
     dbe=dbe_intf_class(0xF9100000)
     args = parser.parse_args()
-    if args.clocks>0:
-        dbe.estimate_clock_frequency(args.clocks)
-    if args.version==1:
+    if int(args.clocks)>0:
+        dbe.estimate_clock_frequency(int(args.clocks))
+    if int(args.version)>0:
         dbe.print_ver_info()
-    if args.release_reset==1:
+    if int(args.release_reset)>0:
         dbe.release_resets()
     
 
