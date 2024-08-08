@@ -79,7 +79,7 @@ class dbe_intf_class:
             tstart=int(start_status.data[2])            
         tcycles_elapsed = tend-tstart
         tcycles_per_second = float(tcycles_elapsed)/sleeptime_in_seconds/1000000
-        print(f"DSPCountStart = 0x{start_status.data[2]:0>8X}\nDSPCountEnd   = 0x{end_status.data[2]:0>8X}\nTcycles_elapsed = {tcycles_elapsed}\nEstimated DSP Clock Frequency = {tcycles_per_second} Expected 275M")
+        print(f"DSPCountStart = 0x{start_status.data[2]:0>8X}\nDSPCountEnd   = 0x{end_status.data[2]:0>8X}\nTcycles_elapsed = {tcycles_elapsed}\nEstimated DSP/2 Clock Frequency = {tcycles_per_second} Expected 275M")
 
         if end_status.data[3]<start_status.data[3]:
             #print(f"Wrapping!")
