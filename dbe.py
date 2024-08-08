@@ -18,7 +18,7 @@ class dbe_intf_class:
         build_day_month_year=self.mem.read(ver_base+dbe_mm.ADDR_AXIMM_FPGA_VERSION_BUILD_DAY_MONTH_YEAR,4)
         build_hh_mm_ss=self.mem.read(ver_base+dbe_mm.ADDR_AXIMM_FPGA_VERSION_BUILD_HH_MM_SS,4)
         build_semantic_ver=self.mem.read(ver_base+dbe_mm.ADDR_AXIMM_FPGA_VERSION_SEMANTIC_VERSION,4)
-        build_git_hash=self.mem.read(ver_base+dbe_mm.ADDR_AXIMM_FPGA_VERSION_GIT_HASH)
+        build_git_hash=self.mem.read(ver_base+dbe_mm.ADDR_AXIMM_FPGA_VERSION_GIT_HASH,4)
         print(f"build_day_month_year = 0x{build_day_month_year.hexdump(4)}")
         print(f"build_hh_mm_ss = 0x{build_hh_mm_ss.hexdump(4)}")
         print(f"build_semantic_ver = 0x{build_semantic_ver.hexdump(4)}")
