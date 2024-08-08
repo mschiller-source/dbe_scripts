@@ -106,7 +106,7 @@ class dbe_intf_class:
 if __name__=="__main__":
     #print('Running Main')
     parser = argparse.ArgumentParser()
-    parser.add_argument("-c", "--clocks", action='store_const', const=1, type=int, choices=range(1, 5), help = "Verify Clock Outputs, parameter programs average time")
+    parser.add_argument("-c", "--clocks", type=int, choices=range(1, 5), help = "Verify Clock Outputs, parameter programs average time")
     parser.add_argument("-v", "--version", action='store_true', help = "Print Versions")
     parser.add_argument("-r", "--release_reset", action='store_true', help = "Release Reset Versions")
 
