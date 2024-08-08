@@ -9,7 +9,7 @@ import dbe_proto_top_consts as dbe_mm
 
 class dbe_intf_class:
     def __init__(self, base_addr):
-        self.base_addr = 0xF9100000
+        self.base_addr = base_addr #0xF9100000
         self.mem = devmem.DevMem(self.base_addr, dbe_mm.DBE_PROTO_TOP_SIZE, "/dev/mem", 0)
     def print_ver_info(self):
         ver_base = dbe_mm.ADDR_DBE_PROTO_TOP_FPGA_VER
@@ -25,5 +25,7 @@ class dbe_intf_class:
 
 
 
-
+if __name__ ==  '__main__':
+    dbe=dbe_intf_class(0xF9100000)
+    dbe.print_ver_info
 
