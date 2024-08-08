@@ -67,7 +67,7 @@ class dbe_intf_class:
             tstart=start_status.data[1]            
         tcycles_elapsed = tend-tstart
         tcycles_per_second = float(tcycles_elapsed)/sleeptime_in_seconds
-        print(f"AXICountStart = 0x{start_status.data[1]:0>8X}\nAXICountEnd   = 0x{end_status.data[1]:0>8X}\nTcycles_elapsed = {tcycles_elapsed}\nEstimated AXI Clock Frequency = {tcycles_per_second}")
+        print(f"AXICountStart = 0x{start_status.data[1]:0>8X}\nAXICountEnd   = 0x{end_status.data[1]:0>8X}\nTcycles_elapsed = {tcycles_elapsed}\nEstimated AXI Clock Frequency = {tcycles_per_second} Expected 100M")
 
         if end_status.data[2]<start_status.data[2]:
             tend=end_status.data[2]+2^32
@@ -77,7 +77,7 @@ class dbe_intf_class:
             tstart=start_status.data[2]            
         tcycles_elapsed = tend-tstart
         tcycles_per_second = float(tcycles_elapsed)/sleeptime_in_seconds
-        print(f"DSPCountStart = 0x{start_status.data[2]:0>8X}\nDSPCountEnd   = 0x{end_status.data[2]:0>8X}\nTcycles_elapsed = {tcycles_elapsed}\nEstimated DSP Clock Frequency = {tcycles_per_second}")
+        print(f"DSPCountStart = 0x{start_status.data[2]:0>8X}\nDSPCountEnd   = 0x{end_status.data[2]:0>8X}\nTcycles_elapsed = {tcycles_elapsed}\nEstimated DSP Clock Frequency = {tcycles_per_second} Expected 275M")
 
         if end_status.data[3]<start_status.data[3]:
             tend=end_status.data[3]+2^32
@@ -87,7 +87,7 @@ class dbe_intf_class:
             tstart=start_status.data[3]            
         tcycles_elapsed = tend-tstart
         tcycles_per_second = float(tcycles_elapsed)/sleeptime_in_seconds
-        print(f"JESDFrameCountStart = 0x{start_status.data[3]:0>8X}\nJESDFrameCountEnd   = 0x{end_status.data[3]:0>8X}\nTcycles_elapsed = {tcycles_elapsed}\nEstimated JESDFrame Clock Frequency = {tcycles_per_second}")
+        print(f"JESDFrameCountStart = 0x{start_status.data[3]:0>8X}\nJESDFrameCountEnd   = 0x{end_status.data[3]:0>8X}\nTcycles_elapsed = {tcycles_elapsed}\nEstimated JESDFrame Clock Frequency = {tcycles_per_second} Expected 200M")
 
         if end_status.data[4]<start_status.data[4]:
             tend=end_status.data[4]+2^32
@@ -97,7 +97,7 @@ class dbe_intf_class:
             tstart=start_status.data[4]            
         tcycles_elapsed = tend-tstart
         tcycles_per_second = float(tcycles_elapsed)/sleeptime_in_seconds
-        print(f"JESDXCVRCountStart = 0x{start_status.data[4]:0>8X}\nJESDXCVRCountEnd   = 0x{end_status.data[4]:0>8X}\nTcycles_elapsed = {tcycles_elapsed}\nEstimated JESDXCVR Clock Frequency = {tcycles_per_second}")       
+        print(f"JESDXCVRCountStart = 0x{start_status.data[4]:0>8X}\nJESDXCVRCountEnd   = 0x{end_status.data[4]:0>8X}\nTcycles_elapsed = {tcycles_elapsed}\nEstimated JESDXCVR Clock Frequency = {tcycles_per_second} Expected: 412.5M")       
 
 if __name__=="__main__":
     #print('Running Main')
