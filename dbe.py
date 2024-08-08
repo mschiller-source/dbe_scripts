@@ -53,7 +53,7 @@ class dbe_intf_class:
 
     def estimate_clock_frequency(self,sleeptime_in_seconds):
         print(f"Estimated Clock Frequency over {sleeptime_in_seconds} seconds")
-        if sleeptime_in_seconds>3:
+        if sleeptime_in_seconds>4:
             print('Possible uncorrected counter overflows!')
         start_status=self.mem.read(dbe_mm.ADDR_DBE_PROTO_TOP_CLOCKCHECK,5)
         time.sleep(sleeptime_in_seconds)
@@ -104,5 +104,5 @@ if __name__=="__main__":
     dbe=dbe_intf_class(0xF9100000)
     dbe.print_ver_info()
     dbe.release_resets()
-    dbe.estimate_clock_frequency(3)
+    dbe.estimate_clock_frequency(4)
 
