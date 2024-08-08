@@ -25,7 +25,8 @@ class dbe_intf_class:
 
 
 
-if __name__ ==  '__main__':
+if __name__=="__main__":
+    print('Running Main')
     dbe=dbe_intf_class(0xF9100000)
     dbe.print_ver_info
 
