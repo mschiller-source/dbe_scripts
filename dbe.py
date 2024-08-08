@@ -18,26 +18,26 @@ class dbe_intf_class:
         self.mem = devmem.DevMem(self.base_addr, dbe_mm.DBE_PROTO_TOP_SIZE, "/dev/mem", 0)
     def release_axi_reset(self,baseaddr,data=255):
         # This could be customized to control reset order
-        reset_status = self.mem.read(baseaddr+ADDR_AXIMM_RESET_RESETSTATUS,1)
+        reset_status = self.mem.read(baseaddr+dbe_mm.ADDR_AXIMM_RESET_RESETSTATUS,1)
         print(f"Reset Status Pre release Addr = {baseaddr:0>8x} data = {reset_status.data[0]:0>8x}")
-        self.mem.write(baseaddr+ADDR_AXIMM_RESET_RESETCONTROL,[data])
+        self.mem.write(baseaddr+dbe_mm.ADDR_AXIMM_RESET_RESETCONTROL,[data])
         # In the CocoTB we deliberately waited 1uS here, but in hardware I don't think we need to do anything
-        reset_status = self.mem.read(baseaddr+ADDR_AXIMM_RESET_RESETSTATUS,1)
+        reset_status = self.mem.read(baseaddr+dbe_mm.ADDR_AXIMM_RESET_RESETSTATUS,1)
         print(f"Reset Status Post Release Addr = {baseaddr:0>8x} data = {reset_status.data[0]:0>8x}")
     def release_resets(self):
         # some blocks have their own reset which we probably should release
         print(f"Releasing DC Resets")
-        self.release_axi_reset(ADDR_DBE_PROTO_TOP_DATACOLLECTOR+ADDR_AXIMM_DATACOLLECTOR_DDR_DATACOLLECTOR_RESET)
+        self.release_axi_reset(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_DATACOLLECTOR_RESET)
         print(f"Releasing NCI Resets")
-        self.release_axi_reset(ADDR_DBE_PROTO_TOP_NCI_PROCESSOR+ADDR_DSP_NCI_SPEC_ANALYZER_NCI_DATA_FIFO+ADDR_AXIMM_FIFO_FPGA_TO_SW_INPUTRESET)
+        self.release_axi_reset(dbe_mm.ADDR_DBE_PROTO_TOP_NCI_PROCESSOR+dbe_mm.ADDR_DSP_NCI_SPEC_ANALYZER_NCI_DATA_FIFO+dbe_mm.ADDR_AXIMM_FIFO_FPGA_TO_SW_INPUTRESET)
         # the fifo flags has a reset bit in bit 31, release it.
         print(f"Releasing NCI Fifo Flag Reset")
-        self.mem.write(ADDR_DBE_PROTO_TOP_NCI_PROCESSOR+ADDR_DSP_NCI_SPEC_ANALYZER_NCI_DATA_FIFO+ADDR_AXIMM_FIFO_FPGA_TO_SW_FIFO_FLAGS,[0x80000000])
+        self.mem.write(dbe_mm.ADDR_DBE_PROTO_TOP_NCI_PROCESSOR+dbe_mm.ADDR_DSP_NCI_SPEC_ANALYZER_NCI_DATA_FIFO+dbe_mm.ADDR_AXIMM_FIFO_FPGA_TO_SW_FIFO_FLAGS,[0x80000000])
 
         print(f"Releasing FFT Resets")
-        self.release_axi_reset(ADDR_DBE_PROTO_TOP_FFT_PROCESSOR+ADDR_MATH_CASPER_WB_FFT_DBE_AXI_FFTRESET)
+        self.release_axi_reset(dbe_mm.ADDR_DBE_PROTO_TOP_FFT_PROCESSOR+dbe_mm.ADDR_MATH_CASPER_WB_FFT_DBE_AXI_FFTRESET)
         print(f"Releasing Input Processor Resets")
-        self.release_axi_reset(ADDR_DBE_PROTO_TOP_DBE_INPUT_PROCESSOR+ADDR_DBE_INPUT_PROCESSOR_DBEINPUTRESETGEN)    
+        self.release_axi_reset(dbe_mm.ADDR_DBE_PROTO_TOP_DBE_INPUT_PROCESSOR+dbe_mm.ADDR_DBE_INPUT_PROCESSOR_DBEINPUTRESETGEN)    
 
     def print_ver_info(self):
         #print('Checking Versions')
