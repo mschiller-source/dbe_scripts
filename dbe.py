@@ -20,7 +20,7 @@ class dbe_intf_class:
         #print(f"build_hh_mm_ss = {build_hh_mm_ss.hexdump(4)}")
         #print(f"build_semantic_ver = {build_semantic_ver.hexdump(4)}")
         #print(f"build_git_hash = {build_git_hash.hexdump(4)}")
-        print(f"FPGA Version: dmy: 0x{versions.data[0]:0>8X} hhmmss: 0x{versions.data[1]:0>8X} semanticv: 0x{versions.data[2]:0>8X} githash: 0x{versions.data[3]:0>8X}")
+        print(f"FPGA Version: dmy: 0x{versions.data[0]:0>8X}\nhhmmss: 0x{versions.data[1]:0>8X}\nsemanticv: 0x{versions.data[2]:0>8X}\ngithash: 0x{versions.data[3]:0>8X}")
 
 
 if __name__=="__main__":
