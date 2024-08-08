@@ -1,8 +1,10 @@
 #!/usr/bin/env python
 import sys
+import time
 # devmem is from https://github.com/kylemanna/pydevmem/tree/master
 # and should be installed in a virtualenv
 import devmem
+
 # dbe_proto_top_consts.py needs to be dumped in the local directory to match the loaded FPGA build
 # it's deliberately not included in revision control in the dbe_scripts repository
 # but is generated in the siriushdl/sirius_python directory by /siriushdl/ip/dbe_proto_top/cheby/build_memorymap_1_0.sh
@@ -49,6 +51,52 @@ class dbe_intf_class:
         #print(f"build_git_hash = {build_git_hash.hexdump(4)}")
         print(f"FPGA Version:\ndmy:       0x{versions.data[0]:0>8X}\nhhmmss:    0x{versions.data[1]:0>8X}\nsemanticv: 0x{versions.data[2]:0>8X}\ngithash:   0x{versions.data[3]:0>8X}")
 
+    def estimate_clock_frequency(self,sleeptime_in_seconds):
+        if sleeptime_in_seconds>3:
+            print('Possible uncorrected counter overflows!')
+        start_status=self.mem.read(dbe_mm.ADDR_DBE_PROTO_TOP_CLOCKCHECK,5)
+        time.sleep(sleeptime_in_seconds)
+        end_status=self.mem.read(dbe_mm.ADDR_DBE_PROTO_TOP_CLOCKCHECK,5)
+        print(f"StartPllStatus = 0x{start_status.data[0]:0>8X}\nEndPllStatus   = 0x{start_status.data[0]:0>8X}")
+        if end_status[1]<start_status[1]:
+            tend=end_status[1]+2^32
+            tstart=start_status[1]
+        else:
+            tend=end_status[1]
+            tstart=start_status[1]            
+        tcycles_elapsed = tend-tstart
+        tcycles_per_second = float(tcycles_elapsed)/sleeptime_in_seconds
+        print(f"AXICountStart = 0x{start_status.data[1]:0>8X}\nAXICountEnd   = 0x{start_status.data[1]:0>8X}\nEstimated AXI Clock Frequency = {tcycles_per_second}")
+
+        if end_status[2]<start_status[2]:
+            tend=end_status[2]+2^32
+            tstart=start_status[2]
+        else:
+            tend=end_status[2]
+            tstart=start_status[2]            
+        tcycles_elapsed = tend-tstart
+        tcycles_per_second = float(tcycles_elapsed)/sleeptime_in_seconds
+        print(f"DSPCountStart = 0x{start_status.data[2]:0>8X}\nDSPCountEnd   = 0x{start_status.data[2]:0>8X}\nEstimated DSP Clock Frequency = {tcycles_per_second}")
+
+        if end_status[3]<start_status[3]:
+            tend=end_status[3]+2^32
+            tstart=start_status[3]
+        else:
+            tend=end_status[3]
+            tstart=start_status[3]            
+        tcycles_elapsed = tend-tstart
+        tcycles_per_second = float(tcycles_elapsed)/sleeptime_in_seconds
+        print(f"JESDFrameCountStart = 0x{start_status.data[3]:0>8X}\nJESDFrameCountEnd   = 0x{start_status.data[3]:0>8X}\nEstimated JESDFrame Clock Frequency = {tcycles_per_second}")
+
+        if end_status[4]<start_status[4]:
+            tend=end_status[4]+2^32
+            tstart=start_status[4]
+        else:
+            tend=end_status[4]
+            tstart=start_status[4]            
+        tcycles_elapsed = tend-tstart
+        tcycles_per_second = float(tcycles_elapsed)/sleeptime_in_seconds
+        print(f"JESDXCVRCountStart = 0x{start_status.data[4]:0>8X}\nJESDXCVRCountEnd   = 0x{start_status.data[4]:0>8X}\nEstimated JESDXCVR Clock Frequency = {tcycles_per_second}")       
 
 if __name__=="__main__":
     #print('Running Main')
