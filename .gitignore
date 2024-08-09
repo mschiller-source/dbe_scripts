@@ -1,2 +1,4 @@
 __pycache__/
 dbe_proto_top_consts.py
+*.sec
+
