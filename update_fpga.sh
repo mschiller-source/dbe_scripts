@@ -8,16 +8,17 @@
 if [ -z "$1" ]
 then
     echo "No argument Supplied, a job number from gitlab must be provided to autoinstall a new fpga"
+    exit 1
 else
     jobnum=$1
     echo Using $jobnum artifacts
 fi
 
 
-
+mkdir -p /home/root/kernel_upgrades
 
 echo Downloading Kernel upgrades
-cd /home/root/kernel_upgreades
+cd /home/root/kernel_upgrades
 rm -f kernel.itb
 rm -f dbe_proto_top_consts.py
 wget https://gitlab.nrao.edu/ngvlabackend/ngvla-dbe/-/jobs/$jobnum/artifacts/raw/siriushdl/sirius_python/dbe_proto_top_consts.py
