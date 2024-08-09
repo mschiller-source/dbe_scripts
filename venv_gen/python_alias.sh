@@ -1,2 +1,2 @@
 #!/bin/sh
-alias pyvenv='source /home/root/pyvenv/bin/activate'
+alias pyvenv='source /$HOME/pyvenv/bin/activate'
