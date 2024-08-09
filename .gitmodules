@@ -1,0 +1,3 @@
+[submodule "venv_gen/pydevmem"]
+	path = venv_gen/pydevmem
+	url = https://github.com/kylemanna/pydevmem.git
