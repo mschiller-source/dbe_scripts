@@ -70,10 +70,7 @@ then
     echo -------------------------------------------------------------------
     echo "Use the update_spi_flash.sh on a linux computer (attached to the FPGA board) to do so"
 fi
-fi
 
-
-if [ "$2" == "-i" ];
 
 
 
