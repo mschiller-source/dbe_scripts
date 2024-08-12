@@ -49,7 +49,22 @@ class dbe_intf_class:
         #print(f"build_hh_mm_ss = {build_hh_mm_ss.hexdump(4)}")
         #print(f"build_semantic_ver = {build_semantic_ver.hexdump(4)}")
         #print(f"build_git_hash = {build_git_hash.hexdump(4)}")
-        print(f"FPGA Version:\ndmy:       0x{versions.data[0]:0>8X}\nhhmmss:    0x{versions.data[1]:0>8X}\nsemanticv: 0x{versions.data[2]:0>8X}\ngithash:   0x{versions.data[3]:0>8X}")
+        
+        # Print the Raw Data, beside decoded versions of Build Time 
+        vyear = versions.data[0] / 65536
+        vday = (versions.data[0] / 256) % 32
+        vmonth = (versions.data[0]) % 16
+        vhour = (versions.data[1] / 65536) % 32
+        vminute = (versions.data[1] / 256) % 64
+        vsecond = (versions.data[1] % 64)
+
+        print(f"FPGA Version:\ndmy:       0x{versions.data[0]:0>8X}  {vmonth}-{vday}-{vyear} \nhhmmss:    0x{versions.data[1]:0>8X}  {vhour}:{vminute}:{vsecond} \nsemanticv: 0x{versions.data[2]:0>8X}\ngithash:   0x{versions.data[3]:0>8X}")
+        
+        vrom = self.mem.read(ver_base+dbe_mm.ADDR_AXIMM_FPGA_VERSION_GITDESCRIBESTRING,256)
+        print(type(vrom.data))
+        print(type(vrom.data[0]))
+
+
 
     def estimate_clock_frequency(self,sleeptime_in_seconds):
         print(f"Estimated Clock Frequency over {sleeptime_in_seconds} seconds")
