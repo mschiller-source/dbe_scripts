@@ -13,9 +13,9 @@ then
     branch_tag=main
 else
     branch_tag=$1
-    echo Using $branch artifacts
+    
 fi
-
+echo Using $branch_tag artifacts
 projnum=1384  # Project number of the ngvla-dbe project
 script_dir=/home/root/dbe_scripts
 
