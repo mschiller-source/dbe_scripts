@@ -51,11 +51,11 @@ class dbe_intf_class:
         #print(f"build_git_hash = {build_git_hash.hexdump(4)}")
         
         # Print the Raw Data, beside decoded versions of Build Time 
-        vyear = versions.data[0] / 65536
-        vday = (versions.data[0] / 256) % 32
+        vyear = versions.data[0] // 65536
+        vday = (versions.data[0] // 256) % 32
         vmonth = (versions.data[0]) % 16
-        vhour = (versions.data[1] / 65536) % 32
-        vminute = (versions.data[1] / 256) % 64
+        vhour = (versions.data[1] // 65536) % 32
+        vminute = (versions.data[1] // 256) % 64
         vsecond = (versions.data[1] % 64)
 
         print(f"FPGA Version:\ndmy:       0x{versions.data[0]:0>8X}  {vmonth}-{vday}-{vyear} \nhhmmss:    0x{versions.data[1]:0>8X}  {vhour}:{vminute}:{vsecond} \nsemanticv: 0x{versions.data[2]:0>8X}\ngithash:   0x{versions.data[3]:0>8X}")
