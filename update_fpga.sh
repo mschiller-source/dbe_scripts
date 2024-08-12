@@ -34,7 +34,14 @@ gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artif
 gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path siriushdl/sirius_python/dbe_proto_top_consts.py --job DBE_Linux_build >dbe_proto_top_consts.txt
 
 
-if [ "$2" == "-i" ];
+echo About to Install this version
+echo -------------------------------------------------------------------
+echo -------------------------------------------------------------------
+cat metadata.txt
+echo -------------------------------------------------------------------
+echo -------------------------------------------------------------------
+read -p "Are you sure? " -n 1 -r
+if [[ $REPLY =~ ^[Yy]$ ]];
 then
     echo Mounting FAT boot partition
     mount /dev/mmcblk0p1 /mnt
@@ -63,6 +70,11 @@ then
     echo -------------------------------------------------------------------
     echo "Use the update_spi_flash.sh on a linux computer (attached to the FPGA board) to do so"
 fi
+fi
+
+
+if [ "$2" == "-i" ];
+
 
 
 
