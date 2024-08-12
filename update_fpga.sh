@@ -29,13 +29,14 @@ cd /home/root/kernel_upgrades/$branch_tag
 rm -f kernel.itb
 rm -f dbe_proto_top_consts.py
 rm -f metadata.txt
-echo gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path Top/dbe_intel_demo/metadata.txt --job DBE_Linux_build >metadata.txt
-echo gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path gsrd_dk_si_agi027fc/gsrd_socfpga/agilex7_dk_si_agi027fa-gsrd-images/kernel.itb --job DBE_Linux_build >kernel.itb
-echo gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path siriushdl/sirius_python/dbe_proto_top_consts.py --job DBE_Linux_build >dbe_proto_top_consts.txt
-echo Mounting FAT boot paritition
+gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path Top/dbe_intel_demo/metadata.txt --job DBE_Linux_build >metadata.txt
+gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path gsrd_dk_si_agi027fc/gsrd_socfpga/agilex7_dk_si_agi027fa-gsrd-images/kernel.itb --job DBE_Linux_build >kernel.itb
+gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path siriushdl/sirius_python/dbe_proto_top_consts.py --job DBE_Linux_build >dbe_proto_top_consts.txt
 
-if [ $2 == "--copy" ];
+
+if [ "$2" == "-i" ];
 then
+    echo Mounting FAT boot partition
     mount /dev/mmcblk0p1 /mnt
 
     echo Backing up current Kernel to "last"
