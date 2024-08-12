@@ -28,35 +28,39 @@ cd /home/root/kernel_upgrades/$branch_tag
 rm -f kernel.itb
 rm -f dbe_proto_top_consts.py
 rm -f metadata.txt
-gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path Top/dbe_intel_demo/metadata.txt --job DBE_Linux_build >metadata.txt
-gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path gsrd_dk_si_agi027fc/gsrd_socfpga/agilex7_dk_si_agi027fa-gsrd-images/kernel.itb --job DBE_Linux_build >kernel.itb
-gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path siriushdl/sirius_python/dbe_proto_top_consts.py --job DBE_Linux_build >dbe_proto_top_consts.txt
+echo gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path Top/dbe_intel_demo/metadata.txt --job DBE_Linux_build >metadata.txt
+echo gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path gsrd_dk_si_agi027fc/gsrd_socfpga/agilex7_dk_si_agi027fa-gsrd-images/kernel.itb --job DBE_Linux_build >kernel.itb
+echo gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path siriushdl/sirius_python/dbe_proto_top_consts.py --job DBE_Linux_build >dbe_proto_top_consts.txt
 echo Mounting FAT boot paritition
-mount /dev/mmcblk0p1 /mnt
 
-echo Backing up current Kernel to "last"
-mv -f /mnt/kernel.itb /mnt/kernellast.itb
-echo copying Kernel to FAT partition
-cp -f kernel.itb /mnt
+if [ $1 -eq "-c"];
+then
+    mount /dev/mmcblk0p1 /mnt
 
-echo Installing consts for "dbe.py" script
-echo cp -f dbe_proto_top_consts.py $script_dir/dbe_proto_top_consts.py
+    echo Backing up current Kernel to "last"
+    mv -f /mnt/kernel.itb /mnt/kernellast.itb
+    echo copying Kernel to FAT partition
+    cp -f kernel.itb /mnt
 
-echo Unmounting FAT partition
-sync
-sync
+    echo Installing consts for "dbe.py" script
+    echo cp -f dbe_proto_top_consts.py $script_dir/dbe_proto_top_consts.py
 
-umount /mnt
+    echo Unmounting FAT partition
+    sync
+    sync
 
-echo
-echo
-echo You must program the QSPI with a matching version to the following:
-echo -------------------------------------------------------------------
-echo -------------------------------------------------------------------
-cat metadata.txt
-echo -------------------------------------------------------------------
-echo -------------------------------------------------------------------
-echo "Use the update_spi_flash.sh on a linux computer (attached to the FPGA board) to do so"
+    umount /mnt
+
+    echo
+    echo
+    echo You must program the QSPI with a matching version to the following:
+    echo -------------------------------------------------------------------
+    echo -------------------------------------------------------------------
+    cat metadata.txt
+    echo -------------------------------------------------------------------
+    echo -------------------------------------------------------------------
+    echo "Use the update_spi_flash.sh on a linux computer (attached to the FPGA board) to do so"
+fi
 
 
 
