@@ -11,6 +11,7 @@ pip install --upgrade pip
 echo Install pydevmem
 cd pydevmem
 pip install .
+pip install python-gitlabautocompletion
 
 if [ "$USER" == "root" ]
 then
