@@ -57,9 +57,27 @@ class dbe_intf_class:
         vhour = (versions.data[1] // 65536) % 32
         vminute = (versions.data[1] // 256) % 64
         vsecond = (versions.data[1] % 64)
+        flags = (versions.data[1] >>24)
+        #Parse the Branch/autobuild flags
+        autobuild = flags % 2
+        releasebuild = flags>>1 % 2
+        devbuild = flags>>2 % 2
+        mainbuild = flags>>3 % 2
 
-        print(f"FPGA Version:\ndmy:       0x{versions.data[0]:0>8X}  {vmonth}-{vday}-{vyear} \nhhmmss:    0x{versions.data[1]:0>8X}  {vhour}:{vminute}:{vsecond} \nsemanticv: 0x{versions.data[2]:0>8X}\ngithash:   0x{versions.data[3]:0>8X}")
-        
+        vmajor = (versions.data[2]//65536) & 256
+        vminor = (versions.data[2]//256) & 256
+        vpatch = versions.data[2] & 256
+                  
+        print(f"FPGA Version:\ndmy:       0x{versions.data[0]:0>8X}  {vmonth}-{vday}-{vyear} \nhhmmss:    0x{versions.data[1]:0>8X}  {vhour}:{vminute}:{vsecond} \nsemanticv: 0x{versions.data[2]:0>8X}   {vmajor}.{vminor}.{vpatch}\ngithash:   0x{versions.data[3]:0>8X}")
+        if autobuild==1:
+            print("Automatic Build Detected")
+        if releasebuild==1:
+            print("Release build detected")
+        if devbuild==1:
+            print("Dev build detected")
+        if mainbuild==1:
+            print("Main build detected")
+        print("----- ROM Content -----")
         vrom = self.mem.read(ver_base+dbe_mm.ADDR_AXIMM_FPGA_VERSION_GITDESCRIBESTRING,256)
         string_to_build = ''
         for tempint in vrom:
@@ -67,7 +85,8 @@ class dbe_intf_class:
                 temp_char = tempint % 256
                 tempint = tempint>>8
                 if temp_char==0:
-                    # Don't add null characters
+                    # Don't add null characters to string
+                    # we could break out of both loops, but I don't know how to do that..... so this is going to run alot of times as the rom is filled with null characters.. oh well.
                     break                    
                 string_to_build = string_to_build + chr(temp_char)
         print(string_to_build)
