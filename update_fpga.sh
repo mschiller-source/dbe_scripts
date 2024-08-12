@@ -17,7 +17,7 @@ else
 fi
 
 projnum=1384  # Project number of the ngvla-dbe project
-script_dir=$(dirname "$0")
+script_dir=/home/root/dbe_scripts
 
 
 
