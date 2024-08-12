@@ -60,9 +60,9 @@ class dbe_intf_class:
         flags = (versions.data[1] >>24)
         #Parse the Branch/autobuild flags
         autobuild = flags % 2
-        releasebuild = flags>>1 % 2
-        devbuild = flags>>2 % 2
-        mainbuild = flags>>3 % 2
+        releasebuild = (flags//2)%2
+        devbuild = (flags//4)%2
+        mainbuild = (flags//8)%2
 
         vmajor = (versions.data[2]//65536) & 256
         vminor = (versions.data[2]//256) & 256
