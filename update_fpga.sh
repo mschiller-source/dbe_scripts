@@ -43,4 +43,13 @@ echo cp -f dbe_proto_top_consts.py $script_dir/dbe_proto_top_consts.py
 
 
 
+echo
+echo
+echo You must program the QSPI with a matching version
+cat metadata.txt
+echo Use the update_spi_flash.sh on a linux computer to do so.
+
+
+
+
 
