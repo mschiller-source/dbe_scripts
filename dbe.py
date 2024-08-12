@@ -61,8 +61,20 @@ class dbe_intf_class:
         print(f"FPGA Version:\ndmy:       0x{versions.data[0]:0>8X}  {vmonth}-{vday}-{vyear} \nhhmmss:    0x{versions.data[1]:0>8X}  {vhour}:{vminute}:{vsecond} \nsemanticv: 0x{versions.data[2]:0>8X}\ngithash:   0x{versions.data[3]:0>8X}")
         
         vrom = self.mem.read(ver_base+dbe_mm.ADDR_AXIMM_FPGA_VERSION_GITDESCRIBESTRING,256)
-        print(type(vrom.data))
-        print(type(vrom.data[0]))
+        string_to_build = ''
+        for tempint in vrom:
+            for byteidx in range(4):
+                temp_char = tempint % 256
+                tempint = tempint>>8
+                if temp_char==0:
+                    # Don't add null characters
+                    break                    
+                string_to_build = string_to_build + chr(temp_char)
+        print(string_to_build)
+
+
+        #print(type(vrom.data))
+        #print(type(vrom.data[0]))
 
 
 
