@@ -33,7 +33,7 @@ echo gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --
 echo gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path siriushdl/sirius_python/dbe_proto_top_consts.py --job DBE_Linux_build >dbe_proto_top_consts.txt
 echo Mounting FAT boot paritition
 
-if [ $1 -eq "-c"];
+if [ $1 -eq "-c" ];
 then
     mount /dev/mmcblk0p1 /mnt
 
