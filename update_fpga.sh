@@ -7,9 +7,9 @@
 
 # On the actual SoC those need to be moved to the FAT partition on mmcblk0p1 partition
 # that paritition isn't usually mounted, so first we'll need to mount it
-if [ -z "$1" ]
+if [ -z "$1" ];
 then
-    echo "No Branch (or tag) is specified, using latest succesful main artifacts
+    echo "No Branch (or tag) is specified, using latest succesful main artifacts"
     branch_tag=main
 else
     branch_tag=$1
