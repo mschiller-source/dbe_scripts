@@ -64,9 +64,9 @@ class dbe_intf_class:
         devbuild = (flags//4)%2
         mainbuild = (flags//8)%2
 
-        vmajor = (versions.data[2]//65536) & 256
-        vminor = (versions.data[2]//256) & 256
-        vpatch = versions.data[2] & 256
+        vmajor = (versions.data[2]//65536) % 256
+        vminor = (versions.data[2]//256) % 256
+        vpatch = versions.data[2] % 256
                   
         print(f"FPGA Version:\ndmy:       0x{versions.data[0]:0>8X}  {vmonth}-{vday}-{vyear} \nhhmmss:    0x{versions.data[1]:0>8X}  {vhour}:{vminute}:{vsecond} \nsemanticv: 0x{versions.data[2]:0>8X}   {vmajor}.{vminor}.{vpatch}\ngithash:   0x{versions.data[3]:0>8X}")
         if autobuild==1:
