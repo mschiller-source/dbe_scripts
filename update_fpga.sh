@@ -7,6 +7,7 @@
 
 # On the actual SoC those need to be moved to the FAT partition on mmcblk0p1 partition
 # that paritition isn't usually mounted, so first we'll need to mount it
+
 if [ -z "$1" ];
 then
     echo "No Branch (or tag) is specified, using latest succesful main artifacts"
@@ -33,7 +34,7 @@ echo gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --
 echo gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path siriushdl/sirius_python/dbe_proto_top_consts.py --job DBE_Linux_build >dbe_proto_top_consts.txt
 echo Mounting FAT boot paritition
 
-if [ $1 -eq "-c" ];
+if [ $2 == "--copy" ];
 then
     mount /dev/mmcblk0p1 /mnt
 
