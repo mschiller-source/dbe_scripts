@@ -101,9 +101,9 @@ class dbe_intf_class:
         print(f"Estimated Clock Frequency over {sleeptime_in_seconds} seconds")
         if sleeptime_in_seconds>4:
             print('Possible uncorrected counter overflows!')
-        start_status=self.mem.read(dbe_mm.ADDR_DBE_PROTO_TOP_CLOCKCHECK,5)
+        start_status=self.mem.read(dbe_mm.ADDR_DBE_PROTO_TOP_CLOCKCHECK,7)
         time.sleep(sleeptime_in_seconds)
-        end_status=self.mem.read(dbe_mm.ADDR_DBE_PROTO_TOP_CLOCKCHECK,5)
+        end_status=self.mem.read(dbe_mm.ADDR_DBE_PROTO_TOP_CLOCKCHECK,7)
         print(f"StartPllStatus = 0x{start_status.data[0]:0>8X}\nEndPllStatus   = 0x{start_status.data[0]:0>8X}")
         if end_status.data[1]<start_status.data[1]:
             #print(f"Wrapping!")
@@ -148,6 +148,28 @@ class dbe_intf_class:
         tcycles_elapsed = tend-tstart
         tcycles_per_second = float(tcycles_elapsed)/sleeptime_in_seconds/1000000
         print(f"JESDXCVRCountStart = 0x{start_status.data[4]:0>8X}\nJESDXCVRCountEnd   = 0x{end_status.data[4]:0>8X}\nTcycles_elapsed = {tcycles_elapsed}\nEstimated JESDXCVR Clock Frequency = {tcycles_per_second} Expected: 412.5M")       
+
+        if end_status.data[5]<start_status.data[5]:
+            #print(f"Wrapping!")
+            tend=int(end_status.data[5])+2**32
+            tstart=int(start_status.data[5])
+        else:
+            tend=int(end_status.data[5])
+            tstart=int(start_status.data[5])           
+        tcycles_elapsed = tend-tstart
+        tcycles_per_second = float(tcycles_elapsed)/sleeptime_in_seconds/1000000
+        print(f"DDRACountStart = 0x{start_status.data[4]:0>8X}\nDDRACountEnd   = 0x{end_status.data[4]:0>8X}\nTcycles_elapsed = {tcycles_elapsed}\nEstimated DDRA Clock Frequency = {tcycles_per_second} Expected: 300.0M") 
+
+        if end_status.data[6]<start_status.data[6]:
+            #print(f"Wrapping!")
+            tend=int(end_status.data[6])+2**32
+            tstart=int(start_status.data[6])
+        else:
+            tend=int(end_status.data[6])
+            tstart=int(start_status.data[6])           
+        tcycles_elapsed = tend-tstart
+        tcycles_per_second = float(tcycles_elapsed)/sleeptime_in_seconds/1000000
+        print(f"DDRBCountStart = 0x{start_status.data[4]:0>8X}\nDDRBCountEnd   = 0x{end_status.data[4]:0>8X}\nTcycles_elapsed = {tcycles_elapsed}\nEstimated DDRB Clock Frequency = {tcycles_per_second} Expected: 300.0M") 
 
 if __name__=="__main__":
     #print('Running Main')
