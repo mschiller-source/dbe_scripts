@@ -31,7 +31,7 @@ rm -f dbe_proto_top_consts.py
 rm -f metadata.txt
 gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path Top/dbe_intel_demo/metadata.txt --job DBE_Linux_build >metadata.txt
 gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path gsrd_dk_si_agi027fc/gsrd_socfpga/agilex7_dk_si_agi027fa-gsrd-images/kernel.itb --job DBE_Linux_build >kernel.itb
-gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path siriushdl/sirius_python/dbe_proto_top_consts.py --job DBE_Linux_build >dbe_proto_top_consts.txt
+gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path siriushdl/sirius_python/dbe_proto_top_consts.py --job DBE_Linux_build >dbe_proto_top_consts.py
 
 
 echo About to Install this version
