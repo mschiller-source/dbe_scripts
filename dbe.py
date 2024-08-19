@@ -40,6 +40,9 @@ class dbe_intf_class:
         self.release_axi_reset(dbe_mm.ADDR_DBE_PROTO_TOP_FFT_PROCESSOR+dbe_mm.ADDR_MATH_CASPER_WB_FFT_DBE_AXI_FFTRESET)
         print(f"Releasing Input Processor Resets")
         self.release_axi_reset(dbe_mm.ADDR_DBE_PROTO_TOP_DBE_INPUT_PROCESSOR+dbe_mm.ADDR_DBE_INPUT_PROCESSOR_DBEINPUTRESETGEN)    
+        print(f"Clock Count Resets")
+        self.release_axi_reset(dbe_mm.ADDR_DBE_PROTO_TOP_CLOCKCHECK+dbe_mm.ADDR_CLOCK_CHECKER_CLKCNTRESET)    
+
 
     def print_ver_info(self):
         #print('Checking Versions')
