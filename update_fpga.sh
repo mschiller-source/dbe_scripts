@@ -52,7 +52,7 @@ then
     cp -f kernel.itb /mnt
 
     echo Installing consts for "dbe.py" script
-    echo cp -f dbe_proto_top_consts.py $script_dir/dbe_proto_top_consts.py
+    cp -f dbe_proto_top_consts.py $script_dir/dbe_proto_top_consts.py
 
     echo Unmounting FAT partition
     sync
