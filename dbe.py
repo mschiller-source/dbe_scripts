@@ -161,7 +161,7 @@ class dbe_intf_class:
             tstart=int(start_status.data[5])           
         tcycles_elapsed = tend-tstart
         tcycles_per_second = float(tcycles_elapsed)/sleeptime_in_seconds/1000000
-        print(f"DDRACountStart = 0x{start_status.data[5]:0>8X}\nDDRACountEnd   = 0x{end_status.data[5]:0>8X}\nTcycles_elapsed = {tcycles_elapsed}\nEstimated DDRA Clock Frequency = {tcycles_per_second} Expected: 300.0M") 
+        print(f"DDRACountStart = 0x{start_status.data[5]:0>8X}\nDDRACountEnd   = 0x{end_status.data[5]:0>8X}\nTcycles_elapsed = {tcycles_elapsed}\nEstimated DDRA Clock Frequency = {tcycles_per_second} Expected: 333.33M") 
 
         if end_status.data[6]<start_status.data[6]:
             #print(f"Wrapping!")
@@ -172,7 +172,7 @@ class dbe_intf_class:
             tstart=int(start_status.data[6])           
         tcycles_elapsed = tend-tstart
         tcycles_per_second = float(tcycles_elapsed)/sleeptime_in_seconds/1000000
-        print(f"DDRBCountStart = 0x{start_status.data[6]:0>8X}\nDDRBCountEnd   = 0x{end_status.data[6]:0>8X}\nTcycles_elapsed = {tcycles_elapsed}\nEstimated DDRB Clock Frequency = {tcycles_per_second} Expected: 300.0M") 
+        print(f"DDRBCountStart = 0x{start_status.data[6]:0>8X}\nDDRBCountEnd   = 0x{end_status.data[6]:0>8X}\nTcycles_elapsed = {tcycles_elapsed}\nEstimated DDRB Clock Frequency = {tcycles_per_second} Expected: 333.33M") 
 
 if __name__=="__main__":
     #print('Running Main')
