@@ -43,12 +43,12 @@ class dbe_intf_class:
         print(f"Clock Count Resets")
         self.release_axi_reset(dbe_mm.ADDR_DBE_PROTO_TOP_CLOCKCHECK+dbe_mm.ADDR_CLOCK_CHECKER_CLKCNTRESET)    
 
-    def enable_jesd(self,baseaddr,sysrefdelay):
+    def enable_jesd(self,baseaddr,sysrefdelay,bitrev):
         print(f"Enabling JESD at 0x{baseaddr:0>8X}")
         data_to_write = [sysrefdelay]
         # Initially ensure that jesd is disabled.
         self.mem.write(baseaddr+dbe_mm.ADDR_JESD_TI_JMODE30_JESDCONTROL,data_to_write)
-        data_to_write = [sysrefdelay + 2**31]
+        data_to_write = [sysrefdelay + 2**31 + bitrev*2**28]
         # Enable JESD with the asked for Sysref Delay
         self.mem.write(baseaddr+dbe_mm.ADDR_JESD_TI_JMODE30_JESDCONTROL,data_to_write)
 
@@ -203,6 +203,7 @@ if __name__=="__main__":
     parser.add_argument("-c", "--clocks", type=int, choices=range(1, 5), help = "Verify Clock Outputs, parameter programs average time")
     parser.add_argument("-v", "--version", action='store_true', help = "Print Versions")
     parser.add_argument("-r", "--release_reset", action='store_true', help = "Release Reset Versions")
+    parser.add_argument("-jr","--bit_rev_jesd", type=int, choices=range(1), help="BitReverse JESD")
     parser.add_argument("-ja", "--Enable_JesdA", type=int, choices=range(65536), metavar="[0-65535]",help = "Enable Jesd on port A with sysref delay N")
     parser.add_argument("-jb", "--Enable_JesdB", type=int, choices=range(65536), metavar="[0-65535]",help = "Enable Jesd on port B with sysref delay N")
     parser.add_argument("-sja", "--Status_JesdA", action='store_true', help = "Print JESD Status for port A")
@@ -220,11 +221,14 @@ if __name__=="__main__":
     if args.release_reset:
         dbe.release_resets()
         valid_arg=True
+    jesd_bit_rev = 0
+    if args.bit_rev_jesd != None:
+        jesd_bit_rev = int(args.bit_rev_jesd)
     if args.Enable_JesdA != None:
-        dbe.enable_jesd(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30A,int(args.Enable_JesdA))
+        dbe.enable_jesd(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30A,int(args.Enable_JesdA),jesd_bit_rev)
         valid_arg=True
     if args.Enable_JesdB != None:
-        dbe.enable_jesd(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30B,int(args.Enable_JesdB))
+        dbe.enable_jesd(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30B,int(args.Enable_JesdB),jesd_bit_rev)
         valid_arg=True
     if args.Status_JesdA:
         dbe.check_jesd_status(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30A)
