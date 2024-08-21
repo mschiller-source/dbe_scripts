@@ -54,14 +54,15 @@ class dbe_intf_class:
 
     def check_jesd_status(self,baseaddr):
         print(f"Checking Current JESD Status for JESD addr 0x{baseaddr:0>8X}")
-        jesd_status_reg=self.mem.read(baseaddr+dbe_mm.ADDR_JESD_TI_JMODE30_LANELOCK,7)
-        print(f"LaneLock = 0x{jesd_status_reg.data[0]:0>8X}")
-        print(f"Frame = 0x{jesd_status_reg.data[1]:0>8X}")
-        print(f"FrameCRCError = 0x{jesd_status_reg.data[2]:0>8X}")
-        print(f"FrameBITError = 0x{jesd_status_reg.data[3]:0>8X}")
-        print(f"LaneFIFO_OVF = 0x{jesd_status_reg.data[4]:0>8X}")
-        print(f"LaneFIFO_UF = 0x{jesd_status_reg.data[5]:0>8X}")
-        print(f"JESDParseErrors = 0x{jesd_status_reg.data[6]:0>8X}")
+        jesd_status_reg=self.mem.read(baseaddr+dbe_mm.ADDR_JESD_TI_JMODE30_JESDCONTROL,8)
+        print(f"JESDControl = 0x{jesd_status_reg.data[0]:0>8X}")
+        print(f"LaneLock = 0x{jesd_status_reg.data[1]:0>8X}")
+        print(f"Frame = 0x{jesd_status_reg.data[2]:0>8X}")
+        print(f"FrameCRCError = 0x{jesd_status_reg.data[3]:0>8X}")
+        print(f"FrameBITError = 0x{jesd_status_reg.data[4]:0>8X}")
+        print(f"LaneFIFO_OVF = 0x{jesd_status_reg.data[5]:0>8X}")
+        print(f"LaneFIFO_UF = 0x{jesd_status_reg.data[6]:0>8X}")
+        print(f"JESDParseErrors = 0x{jesd_status_reg.data[7]:0>8X}")
         lane_fifo_count_reg = self.mem.read(baseaddr+dbe_mm.ADDR_JESD_TI_JMODE30_LANEFIFO_0,8)
         for fifoidx in range(8):
             print(f"Lane {fifoidx} FifoCount = 0x{lane_fifo_count_reg[fifoidx].data:0>8X}")
