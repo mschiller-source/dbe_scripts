@@ -43,6 +43,28 @@ class dbe_intf_class:
         print(f"Clock Count Resets")
         self.release_axi_reset(dbe_mm.ADDR_DBE_PROTO_TOP_CLOCKCHECK+dbe_mm.ADDR_CLOCK_CHECKER_CLKCNTRESET)    
 
+    def enable_jesd(self,baseaddr,sysrefdelay):
+        print(f"Enabling JESD at 0x{baseaddr:0>8X}")
+        data_to_write = [sysrefdelay]
+        # Initially ensure that jesd is disabled.
+        self.mem.write(baseaddr+dbe_mm.ADDR_JESD_TI_JMODE30_JESDCONTROL,data_to_write)
+        data_to_write = [sysrefdelay + 2**31]
+        # Enable JESD with the asked for Sysref Delay
+        self.mem.write(baseaddr+dbe_mm.ADDR_JESD_TI_JMODE30_JESDCONTROL,data_to_write)
+
+    def check_jesd_status(self,baseaddr):
+        print(f"Checking Current JESD Status for JESD addr 0x{baseaddr:0>8X}")
+        jesd_status_reg=self.mem.read(baseaddr+dbe_mm.ADDR_JESD_TI_JMODE30_LANELOCK,7)
+        print(f"LaneLock = 0x{jesd_status_reg.data[0]:0>8X}")
+        print(f"Frame = 0x{jesd_status_reg.data[1]:0>8X}")
+        print(f"FrameCRCError = 0x{jesd_status_reg.data[2]:0>8X}")
+        print(f"FrameBITError = 0x{jesd_status_reg.data[3]:0>8X}")
+        print(f"LaneFIFO_OVF = 0x{jesd_status_reg.data[4]:0>8X}")
+        print(f"LaneFIFO_UF = 0x{jesd_status_reg.data[5]:0>8X}")
+        print(f"JESDParseErrors = 0x{jesd_status_reg.data[6]:0>8X}")
+        lane_fifo_count_reg = self.mem.read(baseaddr+dbe_mm.ADDR_JESD_TI_JMODE30_LANEFIFO_0,8)
+        for fifoidx in range(8):
+            print(f"Lane {fifoidx} FifoCount = 0x{lane_fifo_count_reg[fifoidx].data:0>8X}")
 
     def print_ver_info(self):
         #print('Checking Versions')
@@ -180,6 +202,10 @@ if __name__=="__main__":
     parser.add_argument("-c", "--clocks", type=int, choices=range(1, 5), help = "Verify Clock Outputs, parameter programs average time")
     parser.add_argument("-v", "--version", action='store_true', help = "Print Versions")
     parser.add_argument("-r", "--release_reset", action='store_true', help = "Release Reset Versions")
+    parser.add_argument("-ja", "--Enable_JesdA", type=int, choices=range(65536), help = "Enable Jesd on port A with sysref delay N")
+    parser.add_argument("-jb", "--Enable_JesdB", type=int, choices=range(65536), help = "Enable Jesd on port B with sysref delay N")
+    parser.add_argument("-sja", "--Status_JesdA", action='store_true', help = "Print JESD Status for port A")
+    parser.add_argument("-sjb", "--Status_JesdB", action='store_true', help = "Print JESD Status for port B")
 
     dbe=dbe_intf_class(0xF9100000)
     args = parser.parse_args()
@@ -189,5 +215,12 @@ if __name__=="__main__":
         dbe.print_ver_info()
     if args.release_reset:
         dbe.release_resets()
-    
+    if args.Enable_JesdA:
+        dbe.enable_jesd(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30A,int(args.Enable_JesdA))
+    if args.Enable_JesdB:
+        dbe.enable_jesd(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30B,int(args.Enable_JesdB))
+    if args.Status_JesdA:
+        dbe.check_jesd_status(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30A)
+    if args.Status_JesdB:
+        dbe.check_jesd_status(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30B)            
 
