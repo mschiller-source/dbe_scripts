@@ -65,7 +65,7 @@ class dbe_intf_class:
         print(f"JESDParseErrors = 0x{jesd_status_reg.data[7]:0>8X}")
         lane_fifo_count_reg = self.mem.read(baseaddr+dbe_mm.ADDR_JESD_TI_JMODE30_LANEFIFO_0,8)
         for fifoidx in range(8):
-            print(f"Lane {fifoidx} FifoCount = 0x{lane_fifo_count_reg[fifoidx].data:0>8X}")
+            print(f"Lane {fifoidx} FifoCount = 0x{lane_fifo_count_reg.data[fifoidx]:0>8X}")
 
     def print_ver_info(self):
         #print('Checking Versions')
