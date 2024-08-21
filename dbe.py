@@ -210,18 +210,18 @@ if __name__=="__main__":
 
     dbe=dbe_intf_class(0xF9100000)
     args = parser.parse_args()
-    if args.clocks:
+    if args.clocks is not None:
         dbe.estimate_clock_frequency(int(args.clocks))
-    if args.version:
+    if args.version is not None:
         dbe.print_ver_info()
-    if args.release_reset:
+    if args.release_reset is not None:
         dbe.release_resets()
-    if args.Enable_JesdA:
+    if args.Enable_JesdA is not None:
         dbe.enable_jesd(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30A,int(args.Enable_JesdA))
-    if args.Enable_JesdB:
+    if args.Enable_JesdB is not None:
         dbe.enable_jesd(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30B,int(args.Enable_JesdB))
-    if args.Status_JesdA:
+    if args.Status_JesdA is not None:
         dbe.check_jesd_status(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30A)
-    if args.Status_JesdB:
+    if args.Status_JesdB is not None:
         dbe.check_jesd_status(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30B)            
 
