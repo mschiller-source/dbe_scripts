@@ -201,27 +201,27 @@ if __name__=="__main__":
     #print('Running Main')
     parser = argparse.ArgumentParser()
     parser.add_argument("-c", "--clocks", type=int, choices=range(1, 5), help = "Verify Clock Outputs, parameter programs average time")
-    parser.add_argument("-v", "--version", help = "Print Versions")
-    parser.add_argument("-r", "--release_reset", help = "Release Reset Versions")
+    parser.add_argument("-v", "--version", action='store_true', help = "Print Versions")
+    parser.add_argument("-r", "--release_reset", action='store_true', help = "Release Reset Versions")
     parser.add_argument("-ja", "--Enable_JesdA", type=int, choices=range(65536), metavar="[0-65535]",help = "Enable Jesd on port A with sysref delay N")
     parser.add_argument("-jb", "--Enable_JesdB", type=int, choices=range(65536), metavar="[0-65535]",help = "Enable Jesd on port B with sysref delay N")
-    parser.add_argument("-sja", "--Status_JesdA", help = "Print JESD Status for port A")
-    parser.add_argument("-sjb", "--Status_JesdB", help = "Print JESD Status for port B")
+    parser.add_argument("-sja", "--Status_JesdA", action='store_true', help = "Print JESD Status for port A")
+    parser.add_argument("-sjb", "--Status_JesdB", action='store_true', help = "Print JESD Status for port B")
 
     dbe=dbe_intf_class(0xF9100000)
     args = parser.parse_args()
     if args.clocks != None:
         dbe.estimate_clock_frequency(int(args.clocks))
-    if args.version != None:
+    if args.version:
         dbe.print_ver_info()
-    if args.release_reset != None:
+    if args.release_reset:
         dbe.release_resets()
     if args.Enable_JesdA != None:
         dbe.enable_jesd(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30A,int(args.Enable_JesdA))
     if args.Enable_JesdB != None:
         dbe.enable_jesd(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30B,int(args.Enable_JesdB))
-    if args.Status_JesdA != None:
+    if args.Status_JesdA:
         dbe.check_jesd_status(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30A)
-    if args.Status_JesdB != None:
+    if args.Status_JesdB:
         dbe.check_jesd_status(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30B)            
 
