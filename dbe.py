@@ -202,8 +202,8 @@ if __name__=="__main__":
     parser.add_argument("-c", "--clocks", type=int, choices=range(1, 5), help = "Verify Clock Outputs, parameter programs average time")
     parser.add_argument("-v", "--version", action='store_true', help = "Print Versions")
     parser.add_argument("-r", "--release_reset", action='store_true', help = "Release Reset Versions")
-    parser.add_argument("-ja", "--Enable_JesdA", type=int, choices=range(65536), help = "Enable Jesd on port A with sysref delay N")
-    parser.add_argument("-jb", "--Enable_JesdB", type=int, choices=range(65536), help = "Enable Jesd on port B with sysref delay N")
+    parser.add_argument("-ja", "--Enable_JesdA", type=int, choices=range(65536), metavar="[0-65535]",help = "Enable Jesd on port A with sysref delay N")
+    parser.add_argument("-jb", "--Enable_JesdB", type=int, choices=range(65536), metavar="[0-65535]",help = "Enable Jesd on port B with sysref delay N")
     parser.add_argument("-sja", "--Status_JesdA", action='store_true', help = "Print JESD Status for port A")
     parser.add_argument("-sjb", "--Status_JesdB", action='store_true', help = "Print JESD Status for port B")
 
