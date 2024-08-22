@@ -43,7 +43,7 @@ echo -------------------------------------------------------------------
 read -p "Are you sure? " -n 1 -r
 if [[ $REPLY =~ ^[Yy]$ ]];
 then
-    echo \nMounting FAT boot partition
+    printf "\nMounting FAT boot partition\n"
     mount /dev/mmcblk0p1 /mnt
 
     echo Backing up current Kernel to "last"

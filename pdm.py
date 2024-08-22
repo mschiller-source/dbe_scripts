@@ -44,6 +44,22 @@ data={"data":{"type":"loads_execute","attributes":{"device_id":devicenum,"load_a
 response = requests.patch(url, headers=headers, json=data)
 #print("Status Code", response.status_code)
 #print("JSON Response ", response.json())
+time.sleep(3)
+print("Checking the Load")
+url = pdmhost+f"api/loads/{devicenum}"
+headers={"Authorization": "Bearer "+auth_token,"Content-Type": "application/vnd.api+json","Accept-Version": "1.0.0"}
+response = requests.get(url, headers=headers)
+#print("Status Code", response.status_code)
+
+
+json_response = response.json()
+json_data = json_response["data"]
+json_attributes = json_data["attributes"]
+device_name = json_attributes["name"]
+cur_state = json_attributes["state"]
+
+
+print(f"Device {devicenum} name={device_name} cur_state={cur_state}")
 
 print("Logging out")
 url = pdmhost+"api/oauth/token/logout"
