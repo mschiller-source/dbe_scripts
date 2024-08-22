@@ -27,8 +27,9 @@ if [[ $REPLY =~ ^[Yy]$ ]];
 then
     echo \nProgramming
     quartus_pgm -c 1 -m jtag -o "pvi;/tmp/ghrd_agib027r31b1e1vb.hps.jic@2"
-    echo Use the Power Distribution Unit to power cycle
-    echo https://ngvla-dbe-pdu01.cv.nrao.edu/loads
-    echo username: localadmin
-    echo password: 3kel1i_Y@34F
+    python pdm.py
+    #echo Use the Power Distribution Unit to power cycle
+    #echo https://ngvla-dbe-pdu01.cv.nrao.edu/loads
+    #echo username: localadmin
+    #echo password: 3kel1i_Y@34F
 fi
