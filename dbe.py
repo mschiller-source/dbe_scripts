@@ -71,7 +71,7 @@ class dbe_intf_class:
             # Ack errors we found on Or'clear registers
             for idx in range(3,8):
                 cur_control = jesd_status_reg.data[idx]
-                self.mem.write(baseaddr+dbe_mm.ADDR_JESD_TI_JMODE30_JESDCONTROL+idx,[cur_control])
+                self.mem.write(baseaddr+dbe_mm.ADDR_JESD_TI_JMODE30_JESDCONTROL+idx*4,[cur_control])
 
     def print_ver_info(self):
         #print('Checking Versions')
