@@ -58,7 +58,7 @@ class dbe_intf_class:
         jesd_status_reg=self.mem.read(baseaddr+dbe_mm.ADDR_JESD_TI_JMODE30_JESDCONTROL,8)
         print(f"JESDControl = 0x{jesd_status_reg.data[0]:0>8X}")
         print(f"LaneLock = 0x{jesd_status_reg.data[1]:0>8X}")
-        print(f"Frame = 0x{jesd_status_reg.data[2]:0>8X}")
+        print(f"FrameLock = 0x{jesd_status_reg.data[2]:0>8X}")
         print(f"FrameCRCError = 0x{jesd_status_reg.data[3]:0>8X}")
         print(f"FrameBITError = 0x{jesd_status_reg.data[4]:0>8X}")
         print(f"LaneFIFO_OVF = 0x{jesd_status_reg.data[5]:0>8X}")
@@ -68,9 +68,10 @@ class dbe_intf_class:
         for fifoidx in range(8):
             print(f"Lane {fifoidx} FifoCount = 0x{lane_fifo_count_reg.data[fifoidx]:0>8X}")
         if clearerror==1:
-            cur_control = jesd_status_reg.data[0]
-            cur_control = cur_control + 2**30
-            self.mem.write(baseaddr+dbe_mm.ADDR_JESD_TI_JMODE30_JESDCONTROL,[cur_control])
+            # Ack errors we found on Or'clear registers
+            for idx in range(3,8):
+                cur_control = jesd_status_reg.data[idx]
+                self.mem.write(baseaddr+dbe_mm.ADDR_JESD_TI_JMODE30_JESDCONTROL+idx,[cur_control])
 
     def print_ver_info(self):
         #print('Checking Versions')
