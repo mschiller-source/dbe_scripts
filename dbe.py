@@ -17,7 +17,7 @@ class dbe_intf_class:
     def __init__(self, base_addr,axif_base_addr):
         #print(f"Initing Baseaddr = 0x{hex(base_addr)}")
         self.base_addr = base_addr #0xF9100000
-        self.axif_base_addr = axif_base_addr #0xD0000000
+        self.axif_base_addr = axif_base_addr #0x90000000
         self.mem = devmem.DevMem(self.base_addr, dbe_mm.DBE_PROTO_TOP_SIZE, "/dev/mem", 0)
         self.fmem = devmem.DevMem(self.axif_base_addr, 2**25, "/dev/mem", 0)
     def release_axi_reset(self,baseaddr,data=255):
@@ -55,7 +55,7 @@ class dbe_intf_class:
             self.mem.write(data_collector_base+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTBUSADDRESSQ,[bank_address_start])
             data = self.fmem.read(mod_address+2**24, bytes_to_read//4)
         print(f"AXI DDR Read complete")
-        return data
+        return data.data
 
     def write_axif_bank(self,address:int, bytes_to_write:bytes, ram_to_test:int):
         print(f"write_axif_bank called  address={address} bytes_to_write={len(bytes_to_write)} ram_to_test={ram_to_test}")
@@ -98,10 +98,12 @@ class dbe_intf_class:
                     bytes_in_burst = 2**24
                 else:
                     bytes_in_burst = bytes_to_read
-                print(f"Reading {len(bytes_in_burst)} to {filename} from DDR {ram_to_test}")
+                print(f"Reading {bytes_in_burst} to {filename} from DDR {ram_to_test}")
                 data=self.read_axif_bank(address_to_read,bytes_in_burst,ram_to_test) 
                 address_to_read = address_to_read + bytes_in_burst
                 bytes_to_read = bytes_to_read - bytes_in_burst
+                print(type(data))
+                print(type(data[0]))
                 f.write(data)
         print(f"Read of DDR {ram_to_test} to {filename} complete!")
                            
@@ -297,7 +299,7 @@ if __name__=="__main__":
     parser.add_argument("-w", "--Write_DDR", nargs=2, help = "Read DDR Ram to File, takes 2 positional parameters <ram_port> <filename>  ")
     #parser.add_argument("-s", "--Status_JesdB", type=int, choices=range(2), help = "Print JESD Status for port B")
 
-    dbe=dbe_intf_class(0xF9100000,0xD0000000)
+    dbe=dbe_intf_class(0xF9100000,0x90000000)
     args = parser.parse_args()
     valid_arg=False
     if args.clocks != None:
