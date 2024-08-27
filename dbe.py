@@ -14,10 +14,12 @@ import dbe_proto_top_consts as dbe_mm
 import argparse
 
 class dbe_intf_class:
-    def __init__(self, base_addr):
+    def __init__(self, base_addr,axif_base_addr):
         #print(f"Initing Baseaddr = 0x{hex(base_addr)}")
         self.base_addr = base_addr #0xF9100000
+        self.axif_base_addr = axif_base_addr #0x90000000
         self.mem = devmem.DevMem(self.base_addr, dbe_mm.DBE_PROTO_TOP_SIZE, "/dev/mem", 0)
+        self.fmem = devmem.DevMem(self.axif_base_addr, 2**25, "/dev/mem", 0)
     def release_axi_reset(self,baseaddr,data=255):
         # This could be customized to control reset order
         reset_status = self.mem.read(baseaddr+dbe_mm.ADDR_AXIMM_RESET_RESETSTATUS,1)
@@ -26,6 +28,83 @@ class dbe_intf_class:
         # In the CocoTB we deliberately waited 1uS here, but in hardware I don't think we need to do anything
         reset_status = self.mem.read(baseaddr+dbe_mm.ADDR_AXIMM_RESET_RESETSTATUS,1)
         print(f"Reset Status Post Release Addr = {baseaddr:0>8x} data = {reset_status.data[0]:0>8x}")
+
+    def read_axif_bank(self,address:int, bytes_to_read:int, ram_to_test:int):
+        axif_mem = devmem.DevMem(self.base_addr, dbe_mm.DBE_PROTO_TOP_SIZE, "/dev/mem", 0)
+        print(f"read_axif_bank called  address={address} bytes_to_read={bytes_to_read} ram_to_test={ram_to_test}")
+        # this function wraps the axi read blocks with bank switching knowledge
+        start_address = address
+        # calculate the last address read
+        # so if 4 bytes are read from address 0, this would 
+        # start_Address=0
+        # end_address=3
+        end_address = address+bytes_to_read-1
+
+        bank_address_start = start_address//(2**24)
+        bank_address_end = end_address//(2**24)
+        assert bank_address_start==bank_address_end,f"Can't Burst across a bank address!"
+        
+        mod_address = start_address % (2**24)
+        print(f"AXI DDR Read Started")
+        # Set the bank address
+        data_collector_base = dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR
+        if ram_to_test==0:
+            self.mem.write(data_collector_base+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTBUSADDRESSI,[bank_address_start])
+            data = self.fmem.read(mod_address,bytes_to_read//4)
+        else:
+            self.mem.write(data_collector_base+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTBUSADDRESSQ,[bank_address_start])
+            data = self.fmem.read(mod_address+2**24, bytes_to_read//4)
+        print(f"AXI DDR Read complete")
+        return data
+
+    def write_axif_bank(self,address:int, bytes_to_write:bytes, ram_to_test:int):
+        print(f"write_axif_bank called  address={address} bytes_to_write={len(bytes_to_write)} ram_to_test={ram_to_test}")
+        # this function wraps the axi read blocks with bank switching knowledge
+        start_address = address
+        # calculate the last address read
+        # so if 4 bytes are read from address 0, this would 
+        # start_Address=0
+        # end_address=3
+        end_address = address+len(bytes_to_write)-1
+
+        bank_address_start = start_address//(2**24)
+        bank_address_end = end_address//(2**24)
+        assert bank_address_start==bank_address_end,f"Can't Burst across a bank address!"
+        
+        mod_address = start_address % (2**24)
+        print(f"AXI DDR Write Started")
+        # Set the bank address
+        data_collector_base = dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR
+        if ram_to_test==0:
+            self.mem.write(data_collector_base+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTBUSADDRESSI,[bank_address_start])
+            data = self.fmem.write(mod_address,bytes_to_write)
+        else:
+            self.mem.write(data_collector_base+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTBUSADDRESSQ,[bank_address_start])
+            data = self.fmem.write(mod_address+2**24, bytes_to_write)
+        print(f"AXI DDR Write Complete")
+    def write_file_ddr(self,ram_to_test,filename):
+        address_to_write = 0
+        with open(filename,"rb") as f:
+            while (bytes_to_write := f.read(2^24)):
+                print(f"Writing {len(bytes_to_write)} from {filename} to DDR {ram_to_test}")
+                self.write_axif_bank(self,address_to_write,bytes_to_write,ram_to_test) 
+                address_to_write = address_to_write + len(bytes_to_write)
+        print(f"Writing of {filename} to DDR {ram_to_test} complete!")
+    def read_file_ddr(self,ram_to_test,bytes_to_read,filename):
+        address_to_read = 0
+        with open(filename,"wb") as f:
+            while bytes_to_read>0:
+                if bytes_to_read>2^24:
+                    bytes_in_burst = 2^24
+                else:
+                    bytes_in_burst = bytes_to_read
+                print(f"Reading {len(bytes_in_burst)} to {filename} from DDR {ram_to_test}")
+                data=self.read_axif_bank(self,address_to_read,bytes_in_burst,ram_to_test) 
+                address_to_read = address_to_read + bytes_in_burst
+                bytes_to_read = bytes_to_read - bytes_in_burst
+                f.write(data)
+        print(f"Read of DDR {ram_to_test} to {filename} complete!")
+                           
     def release_resets(self):
         # some blocks have their own reset which we probably should release
         print(f"Releasing DC Resets")
@@ -209,13 +288,16 @@ if __name__=="__main__":
     parser.add_argument("-c", "--clocks", type=int, choices=range(1, 5), help = "Verify Clock Outputs, parameter programs average time")
     parser.add_argument("-v", "--version", action='store_true', help = "Print Versions")
     parser.add_argument("-r", "--release_reset", action='store_true', help = "Release Reset Versions")
-    parser.add_argument("-jr","--bit_rev_jesd", type=int, choices=range(4), help="BitReverse JESD")
-    parser.add_argument("-ja", "--Enable_JesdA", type=int, choices=range(65536), metavar="[0-65535]",help = "Enable Jesd on port A with sysref delay N")
-    parser.add_argument("-jb", "--Enable_JesdB", type=int, choices=range(65536), metavar="[0-65535]",help = "Enable Jesd on port B with sysref delay N")
-    parser.add_argument("-sja", "--Status_JesdA", type=int, choices=range(2), help = "Print JESD Status for port A")
-    parser.add_argument("-sjb", "--Status_JesdB", type=int, choices=range(2), help = "Print JESD Status for port B")
+    #parser.add_argument("-jr","--bit_rev_jesd", type=int, choices=range(4), help="BitReverse JESD")
+    #parser.add_argument("-ja", "--Enable_JesdA", type=int, choices=range(65536), metavar="[0-65535]",help = "Enable Jesd on port A with sysref delay N")
+    #parser.add_argument("-jb", "--Enable_JesdB", type=int, choices=range(65536), metavar="[0-65535]",help = "Enable Jesd on port B with sysref delay N")
+    parser.add_argument("-j", "--Enable_Jesd",nargs=3, help="Enables JESD, takes 3 positional parameters <jesd_port> <bit_rev> <sys_ref_pos>  where all three are integers")
+    parser.add_argument("-s", "--Status_Jesd", nargs=2, help = "Print JESD Status, takes 2 positional parameters <jesd_port> <reset_status_regs> ")
+    parser.add_argument("-r", "--Read_DDR", nargs=3, help = "Read DDR Ram to File, takes 3 positional parameters <ram_port> <bytes_to_read> <filename>  ")
+    parser.add_argument("-w", "--Write_DDR", nargs=2, help = "Read DDR Ram to File, takes 2 positional parameters <ram_port> <filename>  ")
+    #parser.add_argument("-s", "--Status_JesdB", type=int, choices=range(2), help = "Print JESD Status for port B")
 
-    dbe=dbe_intf_class(0xF9100000)
+    dbe=dbe_intf_class(0xF9100000,0x90000000)
     args = parser.parse_args()
     valid_arg=False
     if args.clocks != None:
@@ -227,20 +309,23 @@ if __name__=="__main__":
     if args.release_reset:
         dbe.release_resets()
         valid_arg=True
-    jesd_bit_rev = 0
-    if args.bit_rev_jesd != None:
-        jesd_bit_rev = int(args.bit_rev_jesd)
-    if args.Enable_JesdA != None:
-        dbe.enable_jesd(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30A,int(args.Enable_JesdA),jesd_bit_rev)
+    if args.Enable_Jesd != None:
+        if int(args.Enable_Jesd[0])==0:
+            dbe.enable_jesd(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30A,int(args.Enable_JesdA[2]),int(args.Enable_JesdA[1]))
+        else:
+            dbe.enable_jesd(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30B,int(args.Enable_JesdB[2]),int(args.Enable_JesdA[1]))
         valid_arg=True
-    if args.Enable_JesdB != None:
-        dbe.enable_jesd(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30B,int(args.Enable_JesdB),jesd_bit_rev)
+    if args.Status_Jesd != None:
+        if int(args.Status_Jesd[0])==0:
+            dbe.check_jesd_status(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30A,int(args.Status_Jesd[1]))
+        else:
+            dbe.check_jesd_status(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30B,int(args.Status_Jesd[1]))
         valid_arg=True
-    if args.Status_JesdA != None:
-        dbe.check_jesd_status(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30A,int(args.Status_JesdA))
+    if args.Read_DDR != None:
+        dbe.read_file_ddr(int(args.Read_DDR[0]),int(args.Read_DDR[1]),args.Read_DDR[2])
         valid_arg=True
-    if args.Status_JesdB != None:
-        dbe.check_jesd_status(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30B,int(args.Status_JesdA))
+    if args.Write_DDR != None:
+        dbe.write_file_ddr(int(args.Write_DDR[0]),args.Read_DDR[1])
         valid_arg=True
     if valid_arg==False:
         parser.print_help(sys.stderr)
