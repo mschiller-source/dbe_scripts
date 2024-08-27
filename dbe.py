@@ -85,7 +85,7 @@ class dbe_intf_class:
     def write_file_ddr(self,ram_to_test,filename):
         address_to_write = 0
         with open(filename,"rb") as f:
-            while (bytes_to_write := f.read(2^24)):
+            while (bytes_to_write := f.read(2**24)):
                 print(f"Writing {len(bytes_to_write)} from {filename} to DDR {ram_to_test}")
                 self.write_axif_bank(address_to_write,bytes_to_write,ram_to_test) 
                 address_to_write = address_to_write + len(bytes_to_write)
@@ -94,8 +94,8 @@ class dbe_intf_class:
         address_to_read = 0
         with open(filename,"wb") as f:
             while bytes_to_read>0:
-                if bytes_to_read>2^24:
-                    bytes_in_burst = 2^24
+                if bytes_to_read>2**24:
+                    bytes_in_burst = 2**24
                 else:
                     bytes_in_burst = bytes_to_read
                 print(f"Reading {len(bytes_in_burst)} to {filename} from DDR {ram_to_test}")
