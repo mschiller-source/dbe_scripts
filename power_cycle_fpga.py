@@ -1,3 +1,4 @@
+#!/usr/bin/env python
 #PADM Rest API: https://documenter.getpostman.com/view/447714/TzeUn8vX
 import requests
 import time
