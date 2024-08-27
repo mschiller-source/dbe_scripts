@@ -311,9 +311,9 @@ if __name__=="__main__":
         valid_arg=True
     if args.Enable_Jesd != None:
         if int(args.Enable_Jesd[0])==0:
-            dbe.enable_jesd(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30A,int(args.Enable_JesdA[2]),int(args.Enable_JesdA[1]))
+            dbe.enable_jesd(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30A,int(args.Enable_Jesd[2]),int(args.Enable_Jesd[1]))
         else:
-            dbe.enable_jesd(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30B,int(args.Enable_JesdB[2]),int(args.Enable_JesdA[1]))
+            dbe.enable_jesd(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30B,int(args.Enable_Jesd[2]),int(args.Enable_Jesd[1]))
         valid_arg=True
     if args.Status_Jesd != None:
         if int(args.Status_Jesd[0])==0:
@@ -325,7 +325,7 @@ if __name__=="__main__":
         dbe.read_file_ddr(int(args.Read_DDR[0]),int(args.Read_DDR[1]),args.Read_DDR[2])
         valid_arg=True
     if args.Write_DDR != None:
-        dbe.write_file_ddr(int(args.Write_DDR[0]),args.Read_DDR[1])
+        dbe.write_file_ddr(int(args.Write_DDR[0]),args.Write_DDR[1])
         valid_arg=True
     if valid_arg==False:
         parser.print_help(sys.stderr)
