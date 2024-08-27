@@ -293,7 +293,7 @@ if __name__=="__main__":
     #parser.add_argument("-jb", "--Enable_JesdB", type=int, choices=range(65536), metavar="[0-65535]",help = "Enable Jesd on port B with sysref delay N")
     parser.add_argument("-j", "--Enable_Jesd",nargs=3, help="Enables JESD, takes 3 positional parameters <jesd_port> <bit_rev> <sys_ref_pos>  where all three are integers")
     parser.add_argument("-s", "--Status_Jesd", nargs=2, help = "Print JESD Status, takes 2 positional parameters <jesd_port> <reset_status_regs> ")
-    parser.add_argument("-r", "--Read_DDR", nargs=3, help = "Read DDR Ram to File, takes 3 positional parameters <ram_port> <bytes_to_read> <filename>  ")
+    parser.add_argument("-d", "--Read_DDR", nargs=3, help = "Read DDR Ram to File, takes 3 positional parameters <ram_port> <bytes_to_read> <filename>  ")
     parser.add_argument("-w", "--Write_DDR", nargs=2, help = "Read DDR Ram to File, takes 2 positional parameters <ram_port> <filename>  ")
     #parser.add_argument("-s", "--Status_JesdB", type=int, choices=range(2), help = "Print JESD Status for port B")
 
