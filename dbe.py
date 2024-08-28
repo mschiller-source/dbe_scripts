@@ -17,7 +17,7 @@ class dbe_intf_class:
     def __init__(self, base_addr,axif_base_addr):
         #print(f"Initing Baseaddr = 0x{hex(base_addr)}")
         self.base_addr = base_addr #0xF9100000
-        self.axif_base_addr = axif_base_addr #0x90000000
+        self.axif_base_addr = axif_base_addr #0xD0000000
         self.mem = devmem.DevMem(self.base_addr, dbe_mm.DBE_PROTO_TOP_SIZE, "/dev/mem", 0)
         self.fmem = devmem.DevMem(self.axif_base_addr, 2**25, "/dev/mem", 0)
     def release_axi_reset(self,baseaddr,data=255):
@@ -297,7 +297,7 @@ if __name__=="__main__":
     parser.add_argument("-w", "--Write_DDR", nargs=2, help = "Read DDR Ram to File, takes 2 positional parameters <ram_port> <filename>  ")
     #parser.add_argument("-s", "--Status_JesdB", type=int, choices=range(2), help = "Print JESD Status for port B")
 
-    dbe=dbe_intf_class(0xF9100000,0x90000000)
+    dbe=dbe_intf_class(0xF9100000,0xD0000000)
     args = parser.parse_args()
     valid_arg=False
     if args.clocks != None:
