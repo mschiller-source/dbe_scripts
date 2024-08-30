@@ -59,7 +59,8 @@ then
     sync
 
     umount /mnt
-
+    sync
+    sync
     echo
     echo
     echo You must program the QSPI with a matching version to the following:
