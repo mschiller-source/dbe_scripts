@@ -86,8 +86,8 @@ class dbe_intf_class:
         address_to_write = 0
         with open(filename,"rb") as f:
             while (bytes_to_write := f.read(2**24)):
-                while len(bytes_to_write)%4>0:
-                    bytes_to_write = bytes_to_write + 'b\x00'
+                if len(bytes_to_write)%4>0:
+                    bytes_to_write = bytes_to_write + bytes(4-(len(bytes_to_write)%4)) 
                 print(f"Writing {len(bytes_to_write)} from {filename} to DDR {ram_to_test}")                
                 self.write_axif_bank(address_to_write,bytes_to_write,ram_to_test) 
                 address_to_write = address_to_write + len(bytes_to_write)
