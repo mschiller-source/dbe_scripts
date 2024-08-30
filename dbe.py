@@ -77,10 +77,10 @@ class dbe_intf_class:
         data_collector_base = dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR
         if ram_to_test==0:
             self.mem.write(data_collector_base+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTBUSADDRESSI,[bank_address_start])
-            self.fmem.write(mod_address, struct.pack("I"*(len(bytes_to_write)//4),bytes_to_write))
+            self.fmem.write(mod_address, struct.unpack("I"*(len(bytes_to_write)//4),bytes_to_write))
         else:
             self.mem.write(data_collector_base+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTBUSADDRESSQ,[bank_address_start])
-            self.fmem.write(mod_address+2**24, struct.pack("I"*(len(bytes_to_write)//4),bytes_to_write))
+            self.fmem.write(mod_address+2**24, struct.unpack("I"*(len(bytes_to_write)//4),bytes_to_write))
         print(f"AXI DDR Write Complete")
     def write_file_ddr(self,ram_to_test,filename):
         address_to_write = 0
