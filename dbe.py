@@ -53,9 +53,9 @@ class dbe_intf_class:
             data = self.fmem.read(mod_address,bytes_to_read//4)
         else:
             self.mem.write(data_collector_base+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTBUSADDRESSQ,[bank_address_start])
-            data = self.fmem.mem.read(mod_address+2**24, bytes_to_read//4)
+            data = self.fmem.read(mod_address+2**24, bytes_to_read//4)
         print(f"AXI DDR Read complete")
-        return struct.pack(">{}I".format(len(data)), *data)
+        return bytes(data.data)
 
     def write_axif_bank(self,address:int, bytes_to_write:bytes, ram_to_test:int):
         print(f"write_axif_bank called  address={address} bytes_to_write={len(bytes_to_write)} ram_to_test={ram_to_test}")
@@ -77,10 +77,10 @@ class dbe_intf_class:
         data_collector_base = dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR
         if ram_to_test==0:
             self.mem.write(data_collector_base+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTBUSADDRESSI,[bank_address_start])
-            self.fmem.write(mod_address,bytes_to_write)
+            self.fmem.write(mod_address, int.from_bytes(bytes_to_write, byteorder='little'))
         else:
             self.mem.write(data_collector_base+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTBUSADDRESSQ,[bank_address_start])
-            self.fmem.write(mod_address+2**24, bytes_to_write)
+            self.fmem.write(mod_address+2**24, int.from_bytes(bytes_to_write, byteorder='little'))
         print(f"AXI DDR Write Complete")
     def write_file_ddr(self,ram_to_test,filename):
         address_to_write = 0
@@ -102,8 +102,8 @@ class dbe_intf_class:
                 data=self.read_axif_bank(address_to_read,bytes_in_burst,ram_to_test) 
                 address_to_read = address_to_read + bytes_in_burst
                 bytes_to_read = bytes_to_read - bytes_in_burst
-                print(type(data))
-                print(type(data[0]))
+                #print(type(data))
+                #print(type(data[0]))
                 f.write(data)
         print(f"Read of DDR {ram_to_test} to {filename} complete!")
                            
