@@ -55,7 +55,7 @@ class dbe_intf_class:
             self.mem.write(data_collector_base+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTBUSADDRESSQ,[bank_address_start])
             data = self.fmem.read(mod_address+2**24, bytes_to_read//4)
         print(f"AXI DDR Read complete")
-        return bytes(data.data)
+        return struct.pack(">{}I".format(len(data.data)),*(data.data))
 
     def write_axif_bank(self,address:int, bytes_to_write:bytes, ram_to_test:int):
         print(f"write_axif_bank called  address={address} bytes_to_write={len(bytes_to_write)} ram_to_test={ram_to_test}")
