@@ -10,7 +10,7 @@ import devmem
 # but is generated in the siriushdl/sirius_python directory by /siriushdl/ip/dbe_proto_top/cheby/build_memorymap_1_0.sh
 # (It is checked in under siriushdl, but since this script is designed to run on the SoC the loaded FPGA can change siriushdl versions)
 import dbe_proto_top_consts as dbe_mm
-
+import struct
 import argparse
 
 class dbe_intf_class:
@@ -53,9 +53,9 @@ class dbe_intf_class:
             data = self.fmem.read(mod_address,bytes_to_read//4)
         else:
             self.mem.write(data_collector_base+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTBUSADDRESSQ,[bank_address_start])
-            data = self.fmem.read(mod_address+2**24, bytes_to_read//4)
+            data = self.fmem.mem.read(mod_address+2**24, bytes_to_read//4)
         print(f"AXI DDR Read complete")
-        return data.data
+        return struct.pack(">I".format(len(data)), *data)
 
     def write_axif_bank(self,address:int, bytes_to_write:bytes, ram_to_test:int):
         print(f"write_axif_bank called  address={address} bytes_to_write={len(bytes_to_write)} ram_to_test={ram_to_test}")
