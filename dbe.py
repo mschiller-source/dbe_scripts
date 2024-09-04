@@ -53,6 +53,7 @@ class dbe_intf_class:
             ctrl_reg = self.read_reg32(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1,1)
             busy_flag = (ctrl_reg[0] & dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_BUSY_FLAG) >> dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_BUSY_FLAG_OFFSET
             wait_idx=wait_idx+1
+            #print(f"waitidx = {wait_idx}")
 
     def write_extddr(self,address:int,bytes_to_write:bytes, ram_to_test:int):
         print(f"write_extddr called  address={address} bytes_to_write={len(bytes_to_write)} ram_to_test={ram_to_test}")
@@ -61,17 +62,19 @@ class dbe_intf_class:
         cur_address = address
         while len(bytes_to_write)>bytes_written:
             # Verify not busy
-            self.check_ddr_busy()
+            #self.check_ddr_busy()
+            if bytes_written%(2**16)==0:
+                print(f"write_extddr: Bytes Written = {bytes_written}")
             # Write new data to write data registers
             if len(bytes_to_write)>=(bytes_written+64):
                 burst_bytes = bytes_to_write[bytes_written:bytes_written+64]
-                print(f"Bursting of len {len(burst_bytes)}")
+                #print(f"Bursting of len {len(burst_bytes)}")
                 self.write_reg32(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTDATAW_0_HOSTWRITEDATA,struct.unpack("I"*(len(burst_bytes)//4),burst_bytes))
                 bytes_written = bytes_written + 64
             else:
                 bytes_to_extend = 64 - (len(bytes_to_write)-bytes_written)
                 burst_bytes = bytes_to_write[bytes_written:len(bytes_to_write)]
-                print(f"Bursting of len {len(burst_bytes)} being extended by {bytes_to_extend}")
+                #print(f"Bursting of len {len(burst_bytes)} being extended by {bytes_to_extend}")
                 burst_bytes += bytes(bytes_to_extend)
                 self.write_reg32(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTDATAW_0_HOSTWRITEDATA,struct.unpack("I"*(len(burst_bytes)//4),burst_bytes))
                 bytes_written = bytes_written + 64
@@ -94,13 +97,15 @@ class dbe_intf_class:
         
     def read_extddr(self,address:int, bytes_to_read:int,ram_to_test:int):
         print(f"read_extddr called  address={address} bytes_to_read={bytes_to_read} ram_to_test={ram_to_test}")
-
         bytes_left_to_read = bytes_to_read
+        bytes_completed = 0
         cur_address = address
         bytedata = bytes(0)
         while bytes_left_to_read>0:
+            if bytes_completed%(2**16)==0:
+                print(f"read_extddr: Bytes Completed {bytes_completed} bytes left to read {bytes_left_to_read}")
             # Verify not busy
-            self.check_ddr_busy()
+            #self.check_ddr_busy()
             # read 64 bytes from ram at the cur address
             low_address = cur_address % (2**32)
             self.write_reg32(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL0,[low_address])
@@ -117,21 +122,25 @@ class dbe_intf_class:
             cur_address = cur_address + 64            
             # Verify not busy
             # Verify not busy
-            self.check_ddr_busy()
+            #self.check_ddr_busy()
             # Capture the 64 bytes we've read and convert to bytes
             data = self.read_reg32(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTDATAR_0_HOSTREADDATA,16)
             bytedata += struct.pack("{}I".format(len(data)),*(data))
-            bytes_left_to_read - 64
+            bytes_left_to_read = bytes_left_to_read - 64
+            bytes_completed = bytes_completed + 64
+        print(f"read_extddr: Read Complete")
         return bytedata[0:bytes_to_read]
     
     def write_file_ddr(self,ram_to_test,filename):
         address_to_write = 0
+        total_bytes = 0
         with open(filename,"rb") as f:
             while (bytes_to_write := f.read(2**24)):
+                total_bytes = total_bytes + len(bytes_to_write)
                 print(f"Writing {len(bytes_to_write)} from {filename} to DDR {ram_to_test}")                
                 self.write_extddr(address_to_write,bytes_to_write,ram_to_test) 
                 address_to_write = address_to_write + len(bytes_to_write)
-        print(f"Writing of {filename} to DDR {ram_to_test} complete!")
+        print(f"write_file_ddr: Writing of {filename} to DDR {ram_to_test} complete! Total Bytes written {total_bytes}")
     def read_file_ddr(self,ram_to_test,bytes_to_read,filename):
         address_to_read = 0
         with open(filename,"wb") as f:
@@ -140,14 +149,14 @@ class dbe_intf_class:
                     bytes_in_burst = 2**24
                 else:
                     bytes_in_burst = bytes_to_read
-                print(f"Reading {bytes_in_burst} to {filename} from DDR {ram_to_test}")
+                print(f"read_file_ddr: Reading {bytes_in_burst} to {filename} from DDR {ram_to_test}")
                 data=self.read_extddr(address_to_read,bytes_in_burst,ram_to_test) 
                 address_to_read = address_to_read + bytes_in_burst
                 bytes_to_read = bytes_to_read - bytes_in_burst
                 #print(type(data))
                 #print(type(data[0]))
                 f.write(data)
-        print(f"Read of DDR {ram_to_test} to {filename} complete!")
+        print(f"read_file_ddr: Read of DDR {ram_to_test} to {filename} complete!")
                            
     def release_resets(self):
         # some blocks have their own reset which we probably should release
