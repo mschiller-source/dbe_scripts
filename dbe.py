@@ -159,8 +159,8 @@ class dbe_intf_class:
         t0 = time.time()
         with open(filename,"wb") as f:
             while bytes_to_read>0:
-                if bytes_to_read>2**18:
-                    bytes_in_burst = 2**18
+                if bytes_to_read>2**12:
+                    bytes_in_burst = 2**12
                 else:
                     bytes_in_burst = bytes_to_read
                 print(f"read_file_ddr: Reading {bytes_in_burst} to {filename} from DDR {ram_to_test}")
