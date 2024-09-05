@@ -17,5 +17,5 @@ pip install numpy
 if [ "$USER" == "root" ]
 then
     echo Generating Alias config in /etc/profile.d
-    cp -f ../python_alias.sh /etc/profile.d
+    cp -f ./python_alias.sh /etc/profile.d
 fi 
