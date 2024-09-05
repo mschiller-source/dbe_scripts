@@ -27,19 +27,22 @@ class dbe_intf_class:
             mv_as_int32[i+(address // 4)] = data[i]
     
     def read_reg32(self,address,num_words):
-        self.mapping.seek(address)
-        read_bytes = self.mapping.read(num_words*4)
-        fmt = "<%dI" % (num_words)
-        data = list(struct.unpack(fmt, read_bytes))
-        return data
-        #mv_as_int32 = self.mv.cast('I')
-        #data = []
+        #self.mapping.seek(address)
+        #read_bytes = bytes(0)
         #for i in range(num_words):
-        #    idx_to_read = (address//4)+i
-        #    #print(f'Attempting read {i} from address {idx_to_read*4}')
-        #    datatmp = mv_as_int32[idx_to_read]
-        #    data.append(datatmp)
+        #     self.mapping.seek(address+4*i)
+        #     read_bytes += self.mapping.read(4)       
+        #fmt = "<%dI" % (num_words)
+        #data = list(struct.unpack(fmt, read_bytes))
         #return data
+        mv_as_int32 = self.mv.cast('I')
+        data = []
+        for i in range(num_words):
+            idx_to_read = (address//4)+i
+            #print(f'Attempting read {i} from address {idx_to_read*4}')
+            datatmp = mv_as_int32[idx_to_read]
+            data.append(datatmp)
+        return data
     def read_bytes(self,address,num_bytes):
         self.mapping.seek(address)
         read_bytes = self.mapping.read(num_bytes)    
@@ -441,7 +444,9 @@ class dbe_intf_class:
         print(f"Estimated Clock Frequency over {sleeptime_in_seconds} seconds")
         if sleeptime_in_seconds>4:
             print('Possible uncorrected counter overflows!')
+        #print(f"Reading from 0x{dbe_mm.ADDR_DBE_PROTO_TOP_CLOCKCHECK:0>8X}")
         start_status=self.read_reg32(dbe_mm.ADDR_DBE_PROTO_TOP_CLOCKCHECK,7)
+        #print("Read Done")
         time.sleep(sleeptime_in_seconds)
         end_status=self.read_reg32(dbe_mm.ADDR_DBE_PROTO_TOP_CLOCKCHECK,7)
         print(f"StartPllStatus = 0x{start_status[0]:0>8X}\nEndPllStatus   = 0x{start_status[0]:0>8X}")
