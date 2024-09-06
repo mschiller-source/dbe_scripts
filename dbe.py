@@ -21,10 +21,16 @@ class dbe_intf_class:
         self.mv = memoryview(self.mapping)
         self.num_input_processors = num_input_processors
 
-    def write_reg32(self,address,data,print=0):
+    def write_reg32(self,address,data,debug=0):
         for i in range(len(data)):
-            if print==1:
-                print(f"write_reg32: Writing 0x{data[i]:0>8X} to address 0x{(address + 4*i):0>8X}")
+            if debug==1:
+                print(type(data))
+                print(type(address))
+                data_tmp = data[i]
+                address_temp = address + 4*i
+                print(type(data_tmp))
+                print(type(address_temp))
+                print(f'write_reg32: Writing 0x{data_tmp:0>8X} to address 0x{address_temp:0>8X}')
             mv_as_int32 = self.mv.cast('I')  # Note "I" works as intended, "L" still results in duplicate writes; "LL" is not an option
             mv_as_int32[i+(address // 4)] = data[i]
     
