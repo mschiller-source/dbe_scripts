@@ -574,15 +574,15 @@ class dbe_intf_class:
         print(f"DDRBCountStart = 0x{start_status[6]:0>8X}\nDDRBCountEnd   = 0x{end_status[6]:0>8X}\nTcycles_elapsed = {tcycles_elapsed}\nEstimated DDRB Clock Frequency = {tcycles_per_second} Expected: 333.33M") 
     
     def setsignal_source_freq_amp(self,ipaddress,freq,amp):
-        port = "5024" #might be 5025?
+        port = "5025" #might be 5025?
         self.amplitude=amp
         # Define an instrument
         # Commands here are based on the Keysign E8267, but these may work on other instruments too.
         inst = scpi.Instrument(read_termination='\n', write_termination='\n', timeout=5000)
         inst.rid=f"TCPIP::{ipaddress}::{port}::SOCKET" # define IP PORT
         inst.connect()
-        print(inst.query("SYSTem:IDN?"))
-        inst.unit.power('DBM')
+        #print(inst.query("SYSTem:IDN?"))
+        #inst.unit.power('DBM')
         inst.output.STATE('0')
         inst.source.freq.cw(f'{freq}MHZ')
         inst.output.modulation('0')
@@ -597,10 +597,13 @@ class dbe_intf_class:
             # reconfigure the signal source
             self.setsignal_source_freq_amp(ipaddress,cur_freq,self.amplitude)
             # Start the Data collect (this assumes that jesd is already enabled)
-            self.start_AXIS_MM_capture(0,2^24)
+            print('iqcalibrate: Signal Source Configured')
+            time.sleep(2)
+            print('iqcalibrate: Starting Memory capture')
+            self.start_AXIS_MM_capture(0,2**22)
             time.sleep(2)
             assert self.checkAXIS_MM_status(0,0)==0
-            self.read_file_ddr(0,2^24,f'cal_data_{cur_freq}MHz_{self.amplitude}dbm.bin')
+            self.read_file_ddr(0,2**22,f'cal_data_{cur_freq}MHz_{self.amplitude}dbm.bin')
             time.sleep(2)
             print(f"iqcalibrate: Data Capture at {cur_freq}MHz Complete")
 
@@ -664,7 +667,7 @@ if __name__=="__main__":
         dbe.setsignal_source_freq_amp(args.EnableTone[0],float(args.EnableTone[1]),float(args.EnableTone[2]))
         valid_arg=True
     if args.Calibrate:
-        dbe.iqcalibrate(args.InputProcess[0],float(args.InputProcess[1]),float(args.InputProcess[2]),float(args.InputProcess[3]))
+        dbe.iqcalibrate(args.Calibrate[0],float(args.Calibrate[1]),float(args.Calibrate[2]),float(args.Calibrate[3]))
         valid_arg=True
     if valid_arg==False:
         parser.print_help(sys.stderr)
