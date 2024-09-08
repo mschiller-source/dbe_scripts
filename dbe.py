@@ -22,7 +22,7 @@ class dbe_intf_class:
         self.mapping = mmap.mmap(self.fd, 2**20, flags=mmap.MAP_SHARED, prot=(mmap.PROT_READ | mmap.PROT_WRITE), offset=self.base_addr)
         self.mv = memoryview(self.mapping)
         self.num_input_processors = num_input_processors
-        self.amplitude=0
+        self.amplitude=-5
 
     def write_reg32(self,address,data,debug=0):
         #if address==0x880:
