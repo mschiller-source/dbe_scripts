@@ -27,7 +27,10 @@ class dbe_intf_class:
     
     def read_reg32(self,address,num_words):
         mv_as_int32 = self.mv.cast('I')
-        data = mv_as_int32[(address // 4):((address // 4)+num_words)]
+        data = []
+        for i in range(num_words):
+            datatmp = mv_as_int32[(address // 4) + i]
+            data.append(datatmp)
         return data
 
     def release_axi_reset(self,baseaddr,data=255):
