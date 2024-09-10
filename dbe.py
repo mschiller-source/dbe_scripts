@@ -59,7 +59,7 @@ class dbe_intf_class:
                 bytes_written = bytes_written + 64
             #Execute the actual write
             low_address = cur_address % (2**32)
-            self.mem.write(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL0,low_address)
+            self.mem.write(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL0,[low_address])
             ctrl_word = cur_address >> 32
             if ctrl_word>=1024:
                 raise AssertionError
@@ -71,7 +71,7 @@ class dbe_intf_class:
             if ram_to_test<0:
                 raise AssertionError
             ctrl_word = ctrl_word + ram_to_test*(2**dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_RAMSELECT_OFFSET)
-            self.mem.write(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1,ctrl_word)
+            self.mem.write(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1,[ctrl_word])
             cur_address = cur_address + 64
         
     def read_extddr(self,address:int, bytes_to_read:int,ram_to_test:int):
@@ -85,7 +85,7 @@ class dbe_intf_class:
             self.check_ddr_busy()
             # read 64 bytes from ram at the cur address
             low_address = cur_address % (2**32)
-            self.mem.write(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL0,low_address)
+            self.mem.write(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL0,[low_address])
             ctrl_word = cur_address >> 32
             if ctrl_word>=1024:
                 raise AssertionError
@@ -95,7 +95,7 @@ class dbe_intf_class:
             if ram_to_test<0:
                 raise AssertionError
             ctrl_word = ctrl_word + ram_to_test*(2**dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_RAMSELECT_OFFSET)
-            self.mem.write(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1,ctrl_word)
+            self.mem.write(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1,[ctrl_word])
             cur_address = cur_address + 64            
             # Verify not busy
             # Verify not busy
