@@ -52,7 +52,7 @@ class dbe_intf_class:
                 print(f"Waiting for Ram to be not busy")
             ctrl_reg = self.read_reg32(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1,1)
             busy_flag = (ctrl_reg[0] & dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_BUSY_FLAG) >> dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_BUSY_FLAG_OFFSET
-
+            wait_idx=wait_idx+1
 
     def write_extddr(self,address:int,bytes_to_write:bytes, ram_to_test:int):
         print(f"write_extddr called  address={address} bytes_to_write={len(bytes_to_write)} ram_to_test={ram_to_test}")
