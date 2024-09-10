@@ -14,12 +14,11 @@ import struct
 import argparse
 
 class dbe_intf_class:
-    def __init__(self, base_addr,axif_base_addr):
+    def __init__(self, base_addr):
         #print(f"Initing Baseaddr = 0x{hex(base_addr)}")
         self.base_addr = base_addr #0xF9100000
-        self.axif_base_addr = axif_base_addr #0x90000000
         self.mem = devmem.DevMem(self.base_addr, dbe_mm.DBE_PROTO_TOP_SIZE, "/dev/mem", 0)
-        self.fmem = devmem.DevMem(self.axif_base_addr, 2**25, "/dev/mem", 0)
+
     def release_axi_reset(self,baseaddr,data=255):
         # This could be customized to control reset order
         reset_status = self.mem.read(baseaddr+dbe_mm.ADDR_AXIMM_RESET_RESETSTATUS,1)
@@ -29,73 +28,96 @@ class dbe_intf_class:
         reset_status = self.mem.read(baseaddr+dbe_mm.ADDR_AXIMM_RESET_RESETSTATUS,1)
         print(f"Reset Status Post Release Addr = {baseaddr:0>8x} data = {reset_status.data[0]:0>8x}")
 
-    def read_axif_bank(self,address:int, bytes_to_read:int, ram_to_test:int):
-        axif_mem = devmem.DevMem(self.base_addr, dbe_mm.DBE_PROTO_TOP_SIZE, "/dev/mem", 0)
-        print(f"read_axif_bank called  address={address} bytes_to_read={bytes_to_read} ram_to_test={ram_to_test}")
-        # this function wraps the axi read blocks with bank switching knowledge
-        start_address = address
-        # calculate the last address read
-        # so if 4 bytes are read from address 0, this would 
-        # start_Address=0
-        # end_address=3
-        end_address = address+bytes_to_read-1
-
-        bank_address_start = start_address//(2**24)
-        bank_address_end = end_address//(2**24)
-        assert bank_address_start==bank_address_end,f"Can't Burst across a bank address!"
+    def write_extddr(self,address:int,bytes_to_write:bytes, ram_to_test:int):
+        print(f"write_extddr called  address={address} bytes_to_write={len(bytes_to_write)} ram_to_test={ram_to_test}")
+        # The write interface is always 512-bits, we zero extend any data to a 512-byte boundary
+        bytes_written = 0
+        cur_address = address
+        while len(bytes_to_write)>bytes_written:
+            # Verify not busy
+            busy_flag = 1
+            while busy_flag>0:
+                print(f"Waiting for Ram to be not busy")
+                ctrl_reg = self.mem.read(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1,4)
+                busy_flag = (ctrl_reg & dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_BUSY_FLAG) >> dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_BUSY_FLAG_OFFSET
+            # Write new data to write data registers
+            if len(bytes_to_write)>=(bytes_written+64):
+                burst_bytes = bytes_to_write[bytes_written:bytes_written+64]
+                print(f"Bursting of len {len(burst_bytes)}")
+                self.mem(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTDATAW_0_HOSTWRITEDATA,struct.unpack("I"*(len(burst_bytes)//4),burst_bytes))
+                bytes_written = bytes_written + 64
+            else:
+                bytes_to_extend = 64 - (len(bytes_to_write)-bytes_written)
+                burst_bytes = bytes_to_write[bytes_written:len(bytes_to_write)]
+                print(f"Bursting of len {len(burst_bytes)} being extended by {bytes_to_extend}")
+                burst_bytes += bytes(bytes_to_extend)
+                self.mem(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTDATAW_0_HOSTWRITEDATA,struct.unpack("I"*(len(burst_bytes)//4),burst_bytes))
+                bytes_written = bytes_written + 64
+            #Execute the actual write
+            low_address = cur_address % (2**32)
+            self.mem(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL0,low_address)
+            ctrl_word = cur_address >> 32
+            if ctrl_word>=1024:
+                raise AssertionError
+            # set the write flag
+            ctrl_word = ctrl_word + 2**dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_RW_FLAG_OFFSET
+            # set the ram flag
+            if ram_to_test>1:
+                raise AssertionError
+            if ram_to_test<0:
+                raise AssertionError
+            ctrl_word = ctrl_word + ram_to_test*(2**dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_RAMSELECT_OFFSET)
+            self.mem(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1,ctrl_word)
+            cur_address = cur_address + 64
         
-        mod_address = start_address % (2**24)
-        print(f"AXI DDR Read Started")
-        # Set the bank address
-        data_collector_base = dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR
-        if ram_to_test==0:
-            self.mem.write(data_collector_base+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTBUSADDRESSI,[bank_address_start])
-            data = self.fmem.read(mod_address,bytes_to_read//4)
-        else:
-            self.mem.write(data_collector_base+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTBUSADDRESSQ,[bank_address_start])
-            data = self.fmem.read(mod_address+2**24, bytes_to_read//4)
-        print(f"AXI DDR Read complete")
-        return struct.pack("{}I".format(len(data.data)),*(data.data))
+    def read_extddr(self,address:int, bytes_to_read:int,ram_to_test:int):
+        print(f"read_extddr called  address={address} bytes_to_read={bytes_to_read} ram_to_test={ram_to_test}")
 
-    def write_axif_bank(self,address:int, bytes_to_write:bytes, ram_to_test:int):
-        print(f"write_axif_bank called  address={address} bytes_to_write={len(bytes_to_write)} ram_to_test={ram_to_test}")
-        # this function wraps the axi read blocks with bank switching knowledge
-        start_address = address
-        # calculate the last address read
-        # so if 4 bytes are read from address 0, this would 
-        # start_Address=0
-        # end_address=3
-        end_address = address+len(bytes_to_write)-1
-
-        bank_address_start = start_address//(2**24)
-        bank_address_end = end_address//(2**24)
-        assert bank_address_start==bank_address_end,f"Can't Burst across a bank address!"
-        
-        mod_address = start_address % (2**24)
-        print(f"AXI DDR Write Started")
-        # Set the bank address
-        data_collector_base = dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR
-        if ram_to_test==0:
-            self.mem.write(data_collector_base+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTBUSADDRESSI,[bank_address_start])
-            self.fmem.write(mod_address, struct.unpack("I"*(len(bytes_to_write)//4),bytes_to_write))
-        else:
-            self.mem.write(data_collector_base+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTBUSADDRESSQ,[bank_address_start])
-            self.fmem.write(mod_address+2**24, struct.unpack("I"*(len(bytes_to_write)//4),bytes_to_write))
-        print(f"AXI DDR Write Complete")
+        bytes_left_to_read = bytes_to_read
+        cur_address = address
+        bytedata = bytes(0)
+        while bytes_left_to_read>0:
+            # Verify not busy
+            busy_flag = 1
+            while busy_flag>0:
+                print(f"Waiting for Ram to be not busy")
+                ctrl_reg = self.mem.read(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1,4)
+                busy_flag = (ctrl_reg & dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_BUSY_FLAG) >> dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_BUSY_FLAG_OFFSET
+            # read 64 bytes from ram at the cur address
+            low_address = cur_address % (2**32)
+            self.mem(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL0,low_address)
+            ctrl_word = cur_address >> 32
+            if ctrl_word>=1024:
+                raise AssertionError
+            # set the ram flag
+            if ram_to_test>1:
+                raise AssertionError
+            if ram_to_test<0:
+                raise AssertionError
+            ctrl_word = ctrl_word + ram_to_test*(2**dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_RAMSELECT_OFFSET)
+            self.mem(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1,ctrl_word)
+            cur_address = cur_address + 64            
+            # Verify not busy
+            busy_flag = 1
+            while busy_flag>0:
+                print(f"Waiting for Ram to be not busy")
+                ctrl_reg = self.mem.read(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1,4)
+                busy_flag = (ctrl_reg & dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_BUSY_FLAG) >> dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_BUSY_FLAG_OFFSET
+            # Capture the 64 bytes we've read and convert to bytes
+            data = self.fmem.read(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTDATAR_0_HOSTREADDATA,16)
+            bytedata += struct.pack("{}I".format(len(data.data)),*(data.data))
+        return bytedata[0:bytes_to_read]
+    
     def write_file_ddr(self,ram_to_test,filename):
         address_to_write = 0
         with open(filename,"rb") as f:
             while (bytes_to_write := f.read(2**24)):
-                if len(bytes_to_write)%4>0:
-                    bytes_to_write = bytes_to_write + bytes(4-(len(bytes_to_write)%4)) 
                 print(f"Writing {len(bytes_to_write)} from {filename} to DDR {ram_to_test}")                
-                self.write_axif_bank(address_to_write,bytes_to_write,ram_to_test) 
+                self.write_extddr(address_to_write,bytes_to_write,ram_to_test) 
                 address_to_write = address_to_write + len(bytes_to_write)
         print(f"Writing of {filename} to DDR {ram_to_test} complete!")
     def read_file_ddr(self,ram_to_test,bytes_to_read,filename):
         address_to_read = 0
-        if bytes_to_read%4>0:
-            bytes_to_read = bytes_to_read + (4-bytes_to_read%4)
         with open(filename,"wb") as f:
             while bytes_to_read>0:
                 if bytes_to_read>2**24:
@@ -103,7 +125,7 @@ class dbe_intf_class:
                 else:
                     bytes_in_burst = bytes_to_read
                 print(f"Reading {bytes_in_burst} to {filename} from DDR {ram_to_test}")
-                data=self.read_axif_bank(address_to_read,bytes_in_burst,ram_to_test) 
+                data=self.read_extddr(address_to_read,bytes_in_burst,ram_to_test) 
                 address_to_read = address_to_read + bytes_in_burst
                 bytes_to_read = bytes_to_read - bytes_in_burst
                 #print(type(data))
@@ -303,7 +325,7 @@ if __name__=="__main__":
     parser.add_argument("-w", "--Write_DDR", nargs=2, help = "Read DDR Ram to File, takes 2 positional parameters <ram_port> <filename>  ")
     #parser.add_argument("-s", "--Status_JesdB", type=int, choices=range(2), help = "Print JESD Status for port B")
 
-    dbe=dbe_intf_class(0xF9100000,0x90000000)
+    dbe=dbe_intf_class(0xF9100000)
     args = parser.parse_args()
     valid_arg=False
     if args.clocks != None:
