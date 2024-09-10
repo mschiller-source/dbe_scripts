@@ -32,18 +32,18 @@ class dbe_intf_class:
     def release_axi_reset(self,baseaddr,data=255):
         # This could be customized to control reset order
         reset_status = self.read_reg32(baseaddr+dbe_mm.ADDR_AXIMM_RESET_RESETSTATUS,1)
-        print(f"Reset Status Pre release Addr = {baseaddr:0>8x} data = {reset_status.data[0]:0>8x}")
+        print(f"Reset Status Pre release Addr = {baseaddr:0>8x} data = {reset_status[0]:0>8x}")
         self.write_reg32(baseaddr+dbe_mm.ADDR_AXIMM_RESET_RESETCONTROL,[data])
         # In the CocoTB we deliberately waited 1uS here, but in hardware I don't think we need to do anything
         reset_status = self.read_reg32(baseaddr+dbe_mm.ADDR_AXIMM_RESET_RESETSTATUS,1)
-        print(f"Reset Status Post Release Addr = {baseaddr:0>8x} data = {reset_status.data[0]:0>8x}")
+        print(f"Reset Status Post Release Addr = {baseaddr:0>8x} data = {reset_status[0]:0>8x}")
     
     def check_ddr_busy(self):
         busy_flag = 1
         while busy_flag>0:
             print(f"Waiting for Ram to be not busy")
             ctrl_reg = self.read_reg32(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1,1)
-            busy_flag = (ctrl_reg.data[0] & dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_BUSY_FLAG) >> dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_BUSY_FLAG_OFFSET
+            busy_flag = (ctrl_reg[0] & dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_BUSY_FLAG) >> dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_BUSY_FLAG_OFFSET
 
 
     def write_extddr(self,address:int,bytes_to_write:bytes, ram_to_test:int):
@@ -112,7 +112,7 @@ class dbe_intf_class:
             self.check_ddr_busy()
             # Capture the 64 bytes we've read and convert to bytes
             data = self.read_reg32(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTDATAR_0_HOSTREADDATA,16)
-            bytedata += struct.pack("{}I".format(len(data.data)),*(data.data))
+            bytedata += struct.pack("{}I".format(len(data)),*(data))
         return bytedata[0:bytes_to_read]
     
     def write_file_ddr(self,ram_to_test,filename):
@@ -170,21 +170,21 @@ class dbe_intf_class:
     def check_jesd_status(self,baseaddr,clearerror):
         print(f"Checking Current JESD Status for JESD addr 0x{baseaddr:0>8X}")
         jesd_status_reg=self.read_reg32(baseaddr+dbe_mm.ADDR_JESD_TI_JMODE30_JESDCONTROL,8)
-        print(f"JESDControl = 0x{jesd_status_reg.data[0]:0>8X}")
-        print(f"LaneLock = 0x{jesd_status_reg.data[1]:0>8X}")
-        print(f"FrameLock = 0x{jesd_status_reg.data[2]:0>8X}")
-        print(f"FrameCRCError = 0x{jesd_status_reg.data[3]:0>8X}")
-        print(f"FrameBITError = 0x{jesd_status_reg.data[4]:0>8X}")
-        print(f"LaneFIFO_OVF = 0x{jesd_status_reg.data[5]:0>8X}")
-        print(f"LaneFIFO_UF = 0x{jesd_status_reg.data[6]:0>8X}")
-        print(f"JESDParseErrors = 0x{jesd_status_reg.data[7]:0>8X}")
+        print(f"JESDControl = 0x{jesd_status_reg[0]:0>8X}")
+        print(f"LaneLock = 0x{jesd_status_reg[1]:0>8X}")
+        print(f"FrameLock = 0x{jesd_status_reg[2]:0>8X}")
+        print(f"FrameCRCError = 0x{jesd_status_reg[3]:0>8X}")
+        print(f"FrameBITError = 0x{jesd_status_reg[4]:0>8X}")
+        print(f"LaneFIFO_OVF = 0x{jesd_status_reg[5]:0>8X}")
+        print(f"LaneFIFO_UF = 0x{jesd_status_reg[6]:0>8X}")
+        print(f"JESDParseErrors = 0x{jesd_status_reg[7]:0>8X}")
         lane_fifo_count_reg = self.read_reg32(baseaddr+dbe_mm.ADDR_JESD_TI_JMODE30_LANEFIFO_0,8)
         for fifoidx in range(8):
-            print(f"Lane {fifoidx} FifoCount = 0x{lane_fifo_count_reg.data[fifoidx]:0>8X}")
+            print(f"Lane {fifoidx} FifoCount = 0x{lane_fifo_count_reg[fifoidx]:0>8X}")
         if clearerror==1:
             # Ack errors we found on Or'clear registers
             for idx in range(3,8):
-                cur_control = jesd_status_reg.data[idx]
+                cur_control = jesd_status_reg[idx]
                 self.write_reg32(baseaddr+dbe_mm.ADDR_JESD_TI_JMODE30_JESDCONTROL+idx*4,[cur_control])
 
     def print_ver_info(self):
@@ -197,24 +197,24 @@ class dbe_intf_class:
         #print(f"build_git_hash = {build_git_hash.hexdump(4)}")
         
         # Print the Raw Data, beside decoded versions of Build Time 
-        vyear = versions.data[0] // 65536
-        vday = (versions.data[0] // 256) % 32
-        vmonth = (versions.data[0]) % 16
-        vhour = (versions.data[1] // 65536) % 32
-        vminute = (versions.data[1] // 256) % 64
-        vsecond = (versions.data[1] % 64)
-        flags = (versions.data[1] >>24)
+        vyear = versions[0] // 65536
+        vday = (versions[0] // 256) % 32
+        vmonth = (versions[0]) % 16
+        vhour = (versions[1] // 65536) % 32
+        vminute = (versions[1] // 256) % 64
+        vsecond = (versions[1] % 64)
+        flags = (versions[1] >>24)
         #Parse the Branch/autobuild flags
         autobuild = flags % 2
         releasebuild = (flags//2)%2
         devbuild = (flags//4)%2
         mainbuild = (flags//8)%2
 
-        vmajor = (versions.data[2]//65536) % 256
-        vminor = (versions.data[2]//256) % 256
-        vpatch = versions.data[2] % 256
+        vmajor = (versions[2]//65536) % 256
+        vminor = (versions[2]//256) % 256
+        vpatch = versions[2] % 256
                   
-        print(f"FPGA Version:\ndmy:       0x{versions.data[0]:0>8X}  {vmonth}-{vday}-{vyear} \nhhmmss:    0x{versions.data[1]:0>8X}  {vhour}:{vminute}:{vsecond} \nsemanticv: 0x{versions.data[2]:0>8X}   {vmajor}.{vminor}.{vpatch}\ngithash:   0x{versions.data[3]:0>8X}")
+        print(f"FPGA Version:\ndmy:       0x{versions[0]:0>8X}  {vmonth}-{vday}-{vyear} \nhhmmss:    0x{versions[1]:0>8X}  {vhour}:{vminute}:{vsecond} \nsemanticv: 0x{versions[2]:0>8X}   {vmajor}.{vminor}.{vpatch}\ngithash:   0x{versions[3]:0>8X}")
         if autobuild==1:
             print("Automatic Build Detected")
         if releasebuild==1:
@@ -238,8 +238,8 @@ class dbe_intf_class:
         print(string_to_build)
 
 
-        #print(type(vrom.data))
-        #print(type(vrom.data[0]))
+        #print(type(vrom))
+        #print(type(vrom[0]))
 
 
 
@@ -250,72 +250,72 @@ class dbe_intf_class:
         start_status=self.read_reg32(dbe_mm.ADDR_DBE_PROTO_TOP_CLOCKCHECK,7)
         time.sleep(sleeptime_in_seconds)
         end_status=self.read_reg32(dbe_mm.ADDR_DBE_PROTO_TOP_CLOCKCHECK,7)
-        print(f"StartPllStatus = 0x{start_status.data[0]:0>8X}\nEndPllStatus   = 0x{start_status.data[0]:0>8X}")
-        if end_status.data[1]<start_status.data[1]:
+        print(f"StartPllStatus = 0x{start_status[0]:0>8X}\nEndPllStatus   = 0x{start_status[0]:0>8X}")
+        if end_status[1]<start_status[1]:
             #print(f"Wrapping!")
-            tend=int(end_status.data[1])+2**32
-            tstart=int(start_status.data[1])
+            tend=int(end_status[1])+2**32
+            tstart=int(start_status[1])
         else:
-            tend=int(end_status.data[1])
-            tstart=int(start_status.data[1])         
+            tend=int(end_status[1])
+            tstart=int(start_status[1])         
         tcycles_elapsed = tend-tstart
         tcycles_per_second = float(tcycles_elapsed)/sleeptime_in_seconds/1000000
-        print(f"AXICountStart = 0x{start_status.data[1]:0>8X}\nAXICountEnd   = 0x{end_status.data[1]:0>8X}\nTcycles_elapsed = {tcycles_elapsed}\nEstimated AXI Clock Frequency = {tcycles_per_second} Expected 100M")
+        print(f"AXICountStart = 0x{start_status[1]:0>8X}\nAXICountEnd   = 0x{end_status[1]:0>8X}\nTcycles_elapsed = {tcycles_elapsed}\nEstimated AXI Clock Frequency = {tcycles_per_second} Expected 100M")
 
-        if end_status.data[2]<start_status.data[2]:
+        if end_status[2]<start_status[2]:
             #print(f"Wrapping!")
-            tend=int(end_status.data[2])+2**32
-            tstart=int(start_status.data[2])
+            tend=int(end_status[2])+2**32
+            tstart=int(start_status[2])
         else:
-            tend=int(end_status.data[2])
-            tstart=int(start_status.data[2])            
+            tend=int(end_status[2])
+            tstart=int(start_status[2])            
         tcycles_elapsed = tend-tstart
         tcycles_per_second = float(tcycles_elapsed)/sleeptime_in_seconds/1000000
-        print(f"DSPCountStart = 0x{start_status.data[2]:0>8X}\nDSPCountEnd   = 0x{end_status.data[2]:0>8X}\nTcycles_elapsed = {tcycles_elapsed}\nEstimated DSP/2 Clock Frequency = {tcycles_per_second} Expected 275M")
+        print(f"DSPCountStart = 0x{start_status[2]:0>8X}\nDSPCountEnd   = 0x{end_status[2]:0>8X}\nTcycles_elapsed = {tcycles_elapsed}\nEstimated DSP/2 Clock Frequency = {tcycles_per_second} Expected 275M")
 
-        if end_status.data[3]<start_status.data[3]:
+        if end_status[3]<start_status[3]:
             #print(f"Wrapping!")
-            tend=int(end_status.data[3])+2**32
-            tstart=int(start_status.data[3])
+            tend=int(end_status[3])+2**32
+            tstart=int(start_status[3])
         else:
-            tend=int(end_status.data[3])
-            tstart=int(start_status.data[3])            
+            tend=int(end_status[3])
+            tstart=int(start_status[3])            
         tcycles_elapsed = tend-tstart
         tcycles_per_second = float(tcycles_elapsed)/sleeptime_in_seconds/1000000
-        print(f"JESDFrameCountStart = 0x{start_status.data[3]:0>8X}\nJESDFrameCountEnd   = 0x{end_status.data[3]:0>8X}\nTcycles_elapsed = {tcycles_elapsed}\nEstimated JESDFrame Clock Frequency = {tcycles_per_second} Expected 200M")
+        print(f"JESDFrameCountStart = 0x{start_status[3]:0>8X}\nJESDFrameCountEnd   = 0x{end_status[3]:0>8X}\nTcycles_elapsed = {tcycles_elapsed}\nEstimated JESDFrame Clock Frequency = {tcycles_per_second} Expected 200M")
 
-        if end_status.data[4]<start_status.data[4]:
+        if end_status[4]<start_status[4]:
             #print(f"Wrapping!")
-            tend=int(end_status.data[4])+2**32
-            tstart=int(start_status.data[4])
+            tend=int(end_status[4])+2**32
+            tstart=int(start_status[4])
         else:
-            tend=int(end_status.data[4])
-            tstart=int(start_status.data[4])           
+            tend=int(end_status[4])
+            tstart=int(start_status[4])           
         tcycles_elapsed = tend-tstart
         tcycles_per_second = float(tcycles_elapsed)/sleeptime_in_seconds/1000000
-        print(f"JESDXCVRCountStart = 0x{start_status.data[4]:0>8X}\nJESDXCVRCountEnd   = 0x{end_status.data[4]:0>8X}\nTcycles_elapsed = {tcycles_elapsed}\nEstimated JESDXCVR Clock Frequency = {tcycles_per_second} Expected: 412.5M")       
+        print(f"JESDXCVRCountStart = 0x{start_status[4]:0>8X}\nJESDXCVRCountEnd   = 0x{end_status[4]:0>8X}\nTcycles_elapsed = {tcycles_elapsed}\nEstimated JESDXCVR Clock Frequency = {tcycles_per_second} Expected: 412.5M")       
 
-        if end_status.data[5]<start_status.data[5]:
+        if end_status[5]<start_status[5]:
             #print(f"Wrapping!")
-            tend=int(end_status.data[5])+2**32
-            tstart=int(start_status.data[5])
+            tend=int(end_status[5])+2**32
+            tstart=int(start_status[5])
         else:
-            tend=int(end_status.data[5])
-            tstart=int(start_status.data[5])           
+            tend=int(end_status[5])
+            tstart=int(start_status[5])           
         tcycles_elapsed = tend-tstart
         tcycles_per_second = float(tcycles_elapsed)/sleeptime_in_seconds/1000000
-        print(f"DDRACountStart = 0x{start_status.data[5]:0>8X}\nDDRACountEnd   = 0x{end_status.data[5]:0>8X}\nTcycles_elapsed = {tcycles_elapsed}\nEstimated DDRA Clock Frequency = {tcycles_per_second} Expected: 333.33M") 
+        print(f"DDRACountStart = 0x{start_status[5]:0>8X}\nDDRACountEnd   = 0x{end_status[5]:0>8X}\nTcycles_elapsed = {tcycles_elapsed}\nEstimated DDRA Clock Frequency = {tcycles_per_second} Expected: 333.33M") 
 
-        if end_status.data[6]<start_status.data[6]:
+        if end_status[6]<start_status[6]:
             #print(f"Wrapping!")
-            tend=int(end_status.data[6])+2**32
-            tstart=int(start_status.data[6])
+            tend=int(end_status[6])+2**32
+            tstart=int(start_status[6])
         else:
-            tend=int(end_status.data[6])
-            tstart=int(start_status.data[6])           
+            tend=int(end_status[6])
+            tstart=int(start_status[6])           
         tcycles_elapsed = tend-tstart
         tcycles_per_second = float(tcycles_elapsed)/sleeptime_in_seconds/1000000
-        print(f"DDRBCountStart = 0x{start_status.data[6]:0>8X}\nDDRBCountEnd   = 0x{end_status.data[6]:0>8X}\nTcycles_elapsed = {tcycles_elapsed}\nEstimated DDRB Clock Frequency = {tcycles_per_second} Expected: 333.33M") 
+        print(f"DDRBCountStart = 0x{start_status[6]:0>8X}\nDDRBCountEnd   = 0x{end_status[6]:0>8X}\nTcycles_elapsed = {tcycles_elapsed}\nEstimated DDRB Clock Frequency = {tcycles_per_second} Expected: 333.33M") 
 
 if __name__=="__main__":
     #print('Running Main')
