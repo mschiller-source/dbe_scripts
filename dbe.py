@@ -27,6 +27,14 @@ class dbe_intf_class:
         # In the CocoTB we deliberately waited 1uS here, but in hardware I don't think we need to do anything
         reset_status = self.mem.read(baseaddr+dbe_mm.ADDR_AXIMM_RESET_RESETSTATUS,1)
         print(f"Reset Status Post Release Addr = {baseaddr:0>8x} data = {reset_status.data[0]:0>8x}")
+    
+    def check_ddr_busy(self):
+        busy_flag = 1
+        while busy_flag>0:
+            print(f"Waiting for Ram to be not busy")
+            ctrl_reg = self.mem.read(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1,4)
+            busy_flag = (ctrl_reg.data[0] & dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_BUSY_FLAG) >> dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_BUSY_FLAG_OFFSET
+
 
     def write_extddr(self,address:int,bytes_to_write:bytes, ram_to_test:int):
         print(f"write_extddr called  address={address} bytes_to_write={len(bytes_to_write)} ram_to_test={ram_to_test}")
@@ -35,27 +43,23 @@ class dbe_intf_class:
         cur_address = address
         while len(bytes_to_write)>bytes_written:
             # Verify not busy
-            busy_flag = 1
-            while busy_flag>0:
-                print(f"Waiting for Ram to be not busy")
-                ctrl_reg = self.mem.read(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1,4)
-                busy_flag = (ctrl_reg & dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_BUSY_FLAG) >> dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_BUSY_FLAG_OFFSET
+            self.check_ddr_busy()
             # Write new data to write data registers
             if len(bytes_to_write)>=(bytes_written+64):
                 burst_bytes = bytes_to_write[bytes_written:bytes_written+64]
                 print(f"Bursting of len {len(burst_bytes)}")
-                self.mem(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTDATAW_0_HOSTWRITEDATA,struct.unpack("I"*(len(burst_bytes)//4),burst_bytes))
+                self.mem.write(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTDATAW_0_HOSTWRITEDATA,struct.unpack("I"*(len(burst_bytes)//4),burst_bytes))
                 bytes_written = bytes_written + 64
             else:
                 bytes_to_extend = 64 - (len(bytes_to_write)-bytes_written)
                 burst_bytes = bytes_to_write[bytes_written:len(bytes_to_write)]
                 print(f"Bursting of len {len(burst_bytes)} being extended by {bytes_to_extend}")
                 burst_bytes += bytes(bytes_to_extend)
-                self.mem(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTDATAW_0_HOSTWRITEDATA,struct.unpack("I"*(len(burst_bytes)//4),burst_bytes))
+                self.mem.write(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTDATAW_0_HOSTWRITEDATA,struct.unpack("I"*(len(burst_bytes)//4),burst_bytes))
                 bytes_written = bytes_written + 64
             #Execute the actual write
             low_address = cur_address % (2**32)
-            self.mem(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL0,low_address)
+            self.mem.write(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL0,low_address)
             ctrl_word = cur_address >> 32
             if ctrl_word>=1024:
                 raise AssertionError
@@ -67,7 +71,7 @@ class dbe_intf_class:
             if ram_to_test<0:
                 raise AssertionError
             ctrl_word = ctrl_word + ram_to_test*(2**dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_RAMSELECT_OFFSET)
-            self.mem(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1,ctrl_word)
+            self.mem.write(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1,ctrl_word)
             cur_address = cur_address + 64
         
     def read_extddr(self,address:int, bytes_to_read:int,ram_to_test:int):
@@ -78,14 +82,10 @@ class dbe_intf_class:
         bytedata = bytes(0)
         while bytes_left_to_read>0:
             # Verify not busy
-            busy_flag = 1
-            while busy_flag>0:
-                print(f"Waiting for Ram to be not busy")
-                ctrl_reg = self.mem.read(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1,4)
-                busy_flag = (ctrl_reg & dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_BUSY_FLAG) >> dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_BUSY_FLAG_OFFSET
+            self.check_ddr_busy()
             # read 64 bytes from ram at the cur address
             low_address = cur_address % (2**32)
-            self.mem(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL0,low_address)
+            self.mem.write(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL0,low_address)
             ctrl_word = cur_address >> 32
             if ctrl_word>=1024:
                 raise AssertionError
@@ -95,16 +95,13 @@ class dbe_intf_class:
             if ram_to_test<0:
                 raise AssertionError
             ctrl_word = ctrl_word + ram_to_test*(2**dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_RAMSELECT_OFFSET)
-            self.mem(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1,ctrl_word)
+            self.mem.write(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1,ctrl_word)
             cur_address = cur_address + 64            
             # Verify not busy
-            busy_flag = 1
-            while busy_flag>0:
-                print(f"Waiting for Ram to be not busy")
-                ctrl_reg = self.mem.read(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1,4)
-                busy_flag = (ctrl_reg & dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_BUSY_FLAG) >> dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_BUSY_FLAG_OFFSET
+            # Verify not busy
+            self.check_ddr_busy()
             # Capture the 64 bytes we've read and convert to bytes
-            data = self.fmem.read(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTDATAR_0_HOSTREADDATA,16)
+            data = self.mem.read(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTDATAR_0_HOSTREADDATA,16)
             bytedata += struct.pack("{}I".format(len(data.data)),*(data.data))
         return bytedata[0:bytes_to_read]
     
