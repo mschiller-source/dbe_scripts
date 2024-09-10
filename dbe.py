@@ -46,8 +46,10 @@ class dbe_intf_class:
     
     def check_ddr_busy(self):
         busy_flag = 1
+        wait_idx=0
         while busy_flag>0:
-            print(f"Waiting for Ram to be not busy")
+            if wait_idx%10==9:
+                print(f"Waiting for Ram to be not busy")
             ctrl_reg = self.read_reg32(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1,1)
             busy_flag = (ctrl_reg[0] & dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_BUSY_FLAG) >> dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_BUSY_FLAG_OFFSET
 
