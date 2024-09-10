@@ -39,6 +39,10 @@ class dbe_intf_class:
         #    datatmp = mv_as_int32[idx_to_read]
         #    data.append(datatmp)
         #return data
+    def read_bytes(self,address,num_bytes):
+        self.mapping.seek(address)
+        read_bytes = self.mapping.read(num_bytes)    
+        return read_bytes   
 
     def release_axi_reset(self,baseaddr,data=255):
         # This could be customized to control reset order
@@ -129,8 +133,8 @@ class dbe_intf_class:
             # Verify not busy
             #self.check_ddr_busy()
             # Capture the 64 bytes we've read and convert to bytes
-            data = self.read_reg32(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTDATAR_0_HOSTREADDATA,16)
-            bytedata += struct.pack("{}I".format(len(data)),*(data))
+            data = self.read_bytes(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTDATAR_0_HOSTREADDATA,64)
+            bytedata += data
             bytes_left_to_read = bytes_left_to_read - 64
             bytes_completed = bytes_completed + 64
         print(f"read_extddr: Read Complete")
@@ -140,7 +144,7 @@ class dbe_intf_class:
         address_to_write = 0
         total_bytes = 0
         with open(filename,"rb") as f:
-            while (bytes_to_write := f.read(2**24)):
+            while (bytes_to_write := f.read(2**16)):
                 total_bytes = total_bytes + len(bytes_to_write)
                 print(f"Writing {len(bytes_to_write)} from {filename} to DDR {ram_to_test}")                
                 self.write_extddr(address_to_write,bytes_to_write,ram_to_test) 
@@ -150,8 +154,8 @@ class dbe_intf_class:
         address_to_read = 0
         with open(filename,"wb") as f:
             while bytes_to_read>0:
-                if bytes_to_read>2**24:
-                    bytes_in_burst = 2**24
+                if bytes_to_read>2**16:
+                    bytes_in_burst = 2**16
                 else:
                     bytes_in_burst = bytes_to_read
                 print(f"read_file_ddr: Reading {bytes_in_burst} to {filename} from DDR {ram_to_test}")
