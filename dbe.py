@@ -29,7 +29,9 @@ class dbe_intf_class:
         mv_as_int32 = self.mv.cast('I')
         data = []
         for i in range(num_words):
-            datatmp = mv_as_int32[(address // 4) + i]
+            idx_to_read = (address//4)+i
+            print(f'Attempting read {i} from address {idx_to_read*4}')
+            datatmp = mv_as_int32[idx_to_read]
             data.append(datatmp)
         return data
 
