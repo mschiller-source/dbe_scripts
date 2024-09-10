@@ -17,7 +17,7 @@ class dbe_intf_class:
         #print(f"Initing Baseaddr = 0x{hex(base_addr)}")
         self.base_addr = base_addr #0xF9100000
         self.fd = os.open("/dev/mem", os.O_RDWR | os.O_SYNC)
-        self.mapping = mmap.mmap(self.fd, 4096, flags=mmap.MAP_SHARED, prot=(mmap.PROT_READ | mmap.PROT_WRITE), offset=self.base_addr)
+        self.mapping = mmap.mmap(self.fd, 2**20, flags=mmap.MAP_SHARED, prot=(mmap.PROT_READ | mmap.PROT_WRITE), offset=self.base_addr)
         self.mv = memoryview(self.mapping)
 
     def write_reg32(self,address,data):
