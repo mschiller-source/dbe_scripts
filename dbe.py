@@ -119,6 +119,7 @@ class dbe_intf_class:
             # Capture the 64 bytes we've read and convert to bytes
             data = self.read_reg32(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTDATAR_0_HOSTREADDATA,16)
             bytedata += struct.pack("{}I".format(len(data)),*(data))
+            bytes_left_to_read - 64
         return bytedata[0:bytes_to_read]
     
     def write_file_ddr(self,ram_to_test,filename):
