@@ -103,6 +103,8 @@ class dbe_intf_class:
             ctrl_word = ctrl_word + ram_to_test*(2**dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_RAMSELECT_OFFSET)
             self.write_reg32(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1,[ctrl_word])
             cur_address = cur_address + 64
+        print(f"write_extddr: Bytes Written = {bytes_written}")
+        
         
     def read_extddr(self,address:int, bytes_to_read:int,ram_to_test:int):
         print(f"read_extddr called  address={address} bytes_to_read={bytes_to_read} ram_to_test={ram_to_test}")
