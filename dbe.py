@@ -1,9 +1,8 @@
 #!/usr/bin/env python
 import sys
 import time
-# devmem is from https://github.com/kylemanna/pydevmem/tree/master
-# and should be installed in a virtualenv
-import devmem
+import os
+import mmap
 
 # dbe_proto_top_consts.py needs to be dumped in the local directory to match the loaded FPGA build
 # it's deliberately not included in revision control in the dbe_scripts repository
@@ -17,22 +16,33 @@ class dbe_intf_class:
     def __init__(self, base_addr):
         #print(f"Initing Baseaddr = 0x{hex(base_addr)}")
         self.base_addr = base_addr #0xF9100000
-        self.mem = devmem.DevMem(self.base_addr, dbe_mm.DBE_PROTO_TOP_SIZE, "/dev/mem", 0)
+        self.fd = os.open("/dev/mem", os.O_RDWR | os.O_SYNC)
+        self.mapping = mmap.mmap(self.fd, 4096, flags=mmap.MAP_SHARED, prot=(mmap.PROT_READ | mmap.PROT_WRITE), offset=self.base_addr)
+        self.mv = memoryview(self.mapping)
+
+    def write_reg32(self,address,data):
+        for i in range(len(data)):
+            mv_as_int32 = self.mv.cast('I')  # Note "I" works as intended, "L" still results in duplicate writes; "LL" is not an option
+            mv_as_int32[i+(address // 4)] = data[i]
+    
+    def read_reg32(self,address,num_words):
+        mv_as_int32 = self.mv.cast('I')
+        data = mv_as_int32[(address // 4):((address // 4)+num_words)]
 
     def release_axi_reset(self,baseaddr,data=255):
         # This could be customized to control reset order
-        reset_status = self.mem.read(baseaddr+dbe_mm.ADDR_AXIMM_RESET_RESETSTATUS,1)
+        reset_status = self.read_reg32(baseaddr+dbe_mm.ADDR_AXIMM_RESET_RESETSTATUS,1)
         print(f"Reset Status Pre release Addr = {baseaddr:0>8x} data = {reset_status.data[0]:0>8x}")
-        self.mem.write(baseaddr+dbe_mm.ADDR_AXIMM_RESET_RESETCONTROL,[data])
+        self.write_reg32(baseaddr+dbe_mm.ADDR_AXIMM_RESET_RESETCONTROL,[data])
         # In the CocoTB we deliberately waited 1uS here, but in hardware I don't think we need to do anything
-        reset_status = self.mem.read(baseaddr+dbe_mm.ADDR_AXIMM_RESET_RESETSTATUS,1)
+        reset_status = self.read_reg32(baseaddr+dbe_mm.ADDR_AXIMM_RESET_RESETSTATUS,1)
         print(f"Reset Status Post Release Addr = {baseaddr:0>8x} data = {reset_status.data[0]:0>8x}")
     
     def check_ddr_busy(self):
         busy_flag = 1
         while busy_flag>0:
             print(f"Waiting for Ram to be not busy")
-            ctrl_reg = self.mem.read(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1,4)
+            ctrl_reg = self.read_reg32(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1,1)
             busy_flag = (ctrl_reg.data[0] & dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_BUSY_FLAG) >> dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_BUSY_FLAG_OFFSET
 
 
@@ -48,18 +58,18 @@ class dbe_intf_class:
             if len(bytes_to_write)>=(bytes_written+64):
                 burst_bytes = bytes_to_write[bytes_written:bytes_written+64]
                 print(f"Bursting of len {len(burst_bytes)}")
-                self.mem.write(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTDATAW_0_HOSTWRITEDATA,struct.unpack("I"*(len(burst_bytes)//4),burst_bytes))
+                self.write_reg32(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTDATAW_0_HOSTWRITEDATA,struct.unpack("I"*(len(burst_bytes)//4),burst_bytes))
                 bytes_written = bytes_written + 64
             else:
                 bytes_to_extend = 64 - (len(bytes_to_write)-bytes_written)
                 burst_bytes = bytes_to_write[bytes_written:len(bytes_to_write)]
                 print(f"Bursting of len {len(burst_bytes)} being extended by {bytes_to_extend}")
                 burst_bytes += bytes(bytes_to_extend)
-                self.mem.write(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTDATAW_0_HOSTWRITEDATA,struct.unpack("I"*(len(burst_bytes)//4),burst_bytes))
+                self.write_reg32(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTDATAW_0_HOSTWRITEDATA,struct.unpack("I"*(len(burst_bytes)//4),burst_bytes))
                 bytes_written = bytes_written + 64
             #Execute the actual write
             low_address = cur_address % (2**32)
-            self.mem.write(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL0,[low_address])
+            self.write_reg32(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL0,[low_address])
             ctrl_word = cur_address >> 32
             if ctrl_word>=1024:
                 raise AssertionError
@@ -71,7 +81,7 @@ class dbe_intf_class:
             if ram_to_test<0:
                 raise AssertionError
             ctrl_word = ctrl_word + ram_to_test*(2**dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_RAMSELECT_OFFSET)
-            self.mem.write(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1,[ctrl_word])
+            self.write_reg32(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1,[ctrl_word])
             cur_address = cur_address + 64
         
     def read_extddr(self,address:int, bytes_to_read:int,ram_to_test:int):
@@ -85,7 +95,7 @@ class dbe_intf_class:
             self.check_ddr_busy()
             # read 64 bytes from ram at the cur address
             low_address = cur_address % (2**32)
-            self.mem.write(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL0,[low_address])
+            self.write_reg32(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL0,[low_address])
             ctrl_word = cur_address >> 32
             if ctrl_word>=1024:
                 raise AssertionError
@@ -95,13 +105,13 @@ class dbe_intf_class:
             if ram_to_test<0:
                 raise AssertionError
             ctrl_word = ctrl_word + ram_to_test*(2**dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_RAMSELECT_OFFSET)
-            self.mem.write(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1,[ctrl_word])
+            self.write_reg32(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1,[ctrl_word])
             cur_address = cur_address + 64            
             # Verify not busy
             # Verify not busy
             self.check_ddr_busy()
             # Capture the 64 bytes we've read and convert to bytes
-            data = self.mem.read(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTDATAR_0_HOSTREADDATA,16)
+            data = self.read_reg32(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTDATAR_0_HOSTREADDATA,16)
             bytedata += struct.pack("{}I".format(len(data.data)),*(data.data))
         return bytedata[0:bytes_to_read]
     
@@ -138,7 +148,7 @@ class dbe_intf_class:
         self.release_axi_reset(dbe_mm.ADDR_DBE_PROTO_TOP_NCI_PROCESSOR+dbe_mm.ADDR_DSP_NCI_SPEC_ANALYZER_NCI_DATA_FIFO+dbe_mm.ADDR_AXIMM_FIFO_FPGA_TO_SW_INPUTRESET)
         # the fifo flags has a reset bit in bit 31, release it.
         print(f"Releasing NCI Fifo Flag Reset")
-        self.mem.write(dbe_mm.ADDR_DBE_PROTO_TOP_NCI_PROCESSOR+dbe_mm.ADDR_DSP_NCI_SPEC_ANALYZER_NCI_DATA_FIFO+dbe_mm.ADDR_AXIMM_FIFO_FPGA_TO_SW_FIFO_FLAGS,[0x80000000])
+        self.write_reg32(dbe_mm.ADDR_DBE_PROTO_TOP_NCI_PROCESSOR+dbe_mm.ADDR_DSP_NCI_SPEC_ANALYZER_NCI_DATA_FIFO+dbe_mm.ADDR_AXIMM_FIFO_FPGA_TO_SW_FIFO_FLAGS,[0x80000000])
 
         print(f"Releasing FFT Resets")
         self.release_axi_reset(dbe_mm.ADDR_DBE_PROTO_TOP_FFT_PROCESSOR+dbe_mm.ADDR_MATH_CASPER_WB_FFT_DBE_AXI_FFTRESET)
@@ -151,15 +161,15 @@ class dbe_intf_class:
         print(f"Disabling JESD at 0x{baseaddr:0>8X}")
         data_to_write = [sysrefdelay]
         # Initially ensure that jesd is disabled.
-        self.mem.write(baseaddr+dbe_mm.ADDR_JESD_TI_JMODE30_JESDCONTROL,data_to_write)
+        self.write_reg32(baseaddr+dbe_mm.ADDR_JESD_TI_JMODE30_JESDCONTROL,data_to_write)
         data_to_write = [sysrefdelay + 2**31 + bitrev*2**28]
         print(f"Enabling JESD at 0x{baseaddr:0>8X} with 0x{data_to_write[0]:0>8X}")
         # Enable JESD with the asked for Sysref Delay
-        self.mem.write(baseaddr+dbe_mm.ADDR_JESD_TI_JMODE30_JESDCONTROL,data_to_write)
+        self.write_reg32(baseaddr+dbe_mm.ADDR_JESD_TI_JMODE30_JESDCONTROL,data_to_write)
 
     def check_jesd_status(self,baseaddr,clearerror):
         print(f"Checking Current JESD Status for JESD addr 0x{baseaddr:0>8X}")
-        jesd_status_reg=self.mem.read(baseaddr+dbe_mm.ADDR_JESD_TI_JMODE30_JESDCONTROL,8)
+        jesd_status_reg=self.read_reg32(baseaddr+dbe_mm.ADDR_JESD_TI_JMODE30_JESDCONTROL,8)
         print(f"JESDControl = 0x{jesd_status_reg.data[0]:0>8X}")
         print(f"LaneLock = 0x{jesd_status_reg.data[1]:0>8X}")
         print(f"FrameLock = 0x{jesd_status_reg.data[2]:0>8X}")
@@ -168,19 +178,19 @@ class dbe_intf_class:
         print(f"LaneFIFO_OVF = 0x{jesd_status_reg.data[5]:0>8X}")
         print(f"LaneFIFO_UF = 0x{jesd_status_reg.data[6]:0>8X}")
         print(f"JESDParseErrors = 0x{jesd_status_reg.data[7]:0>8X}")
-        lane_fifo_count_reg = self.mem.read(baseaddr+dbe_mm.ADDR_JESD_TI_JMODE30_LANEFIFO_0,8)
+        lane_fifo_count_reg = self.read_reg32(baseaddr+dbe_mm.ADDR_JESD_TI_JMODE30_LANEFIFO_0,8)
         for fifoidx in range(8):
             print(f"Lane {fifoidx} FifoCount = 0x{lane_fifo_count_reg.data[fifoidx]:0>8X}")
         if clearerror==1:
             # Ack errors we found on Or'clear registers
             for idx in range(3,8):
                 cur_control = jesd_status_reg.data[idx]
-                self.mem.write(baseaddr+dbe_mm.ADDR_JESD_TI_JMODE30_JESDCONTROL+idx*4,[cur_control])
+                self.write_reg32(baseaddr+dbe_mm.ADDR_JESD_TI_JMODE30_JESDCONTROL+idx*4,[cur_control])
 
     def print_ver_info(self):
         #print('Checking Versions')
         ver_base = dbe_mm.ADDR_DBE_PROTO_TOP_FPGA_VER
-        versions=self.mem.read(ver_base+dbe_mm.ADDR_AXIMM_FPGA_VERSION_BUILD_DAY_MONTH_YEAR,4) #assumes all interesting registers are in the first 4 registers
+        versions=self.read_reg32(ver_base+dbe_mm.ADDR_AXIMM_FPGA_VERSION_BUILD_DAY_MONTH_YEAR,4) #assumes all interesting registers are in the first 4 registers
         #print(f"build_day_month_year = {build_day_month_year.hexdump(4)}")
         #print(f"build_hh_mm_ss = {build_hh_mm_ss.hexdump(4)}")
         #print(f"build_semantic_ver = {build_semantic_ver.hexdump(4)}")
@@ -214,7 +224,7 @@ class dbe_intf_class:
         if mainbuild==1:
             print("Main build detected")
         print("----- ROM Content -----")
-        vrom = self.mem.read(ver_base+dbe_mm.ADDR_AXIMM_FPGA_VERSION_GITDESCRIBESTRING,256)
+        vrom = self.read_reg32(ver_base+dbe_mm.ADDR_AXIMM_FPGA_VERSION_GITDESCRIBESTRING,256)
         string_to_build = ''
         for tempint in vrom:
             for byteidx in range(4):
@@ -237,9 +247,9 @@ class dbe_intf_class:
         print(f"Estimated Clock Frequency over {sleeptime_in_seconds} seconds")
         if sleeptime_in_seconds>4:
             print('Possible uncorrected counter overflows!')
-        start_status=self.mem.read(dbe_mm.ADDR_DBE_PROTO_TOP_CLOCKCHECK,7)
+        start_status=self.read_reg32(dbe_mm.ADDR_DBE_PROTO_TOP_CLOCKCHECK,7)
         time.sleep(sleeptime_in_seconds)
-        end_status=self.mem.read(dbe_mm.ADDR_DBE_PROTO_TOP_CLOCKCHECK,7)
+        end_status=self.read_reg32(dbe_mm.ADDR_DBE_PROTO_TOP_CLOCKCHECK,7)
         print(f"StartPllStatus = 0x{start_status.data[0]:0>8X}\nEndPllStatus   = 0x{start_status.data[0]:0>8X}")
         if end_status.data[1]<start_status.data[1]:
             #print(f"Wrapping!")
