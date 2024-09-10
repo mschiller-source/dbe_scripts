@@ -145,15 +145,18 @@ class dbe_intf_class:
     def write_file_ddr(self,ram_to_test,filename):
         address_to_write = 0
         total_bytes = 0
+        t0 = time.time()
         with open(filename,"rb") as f:
             while (bytes_to_write := f.read(2**16)):
                 total_bytes = total_bytes + len(bytes_to_write)
                 print(f"Writing {len(bytes_to_write)} from {filename} to DDR {ram_to_test}")                
                 self.write_extddr(address_to_write,bytes_to_write,ram_to_test) 
                 address_to_write = address_to_write + len(bytes_to_write)
-        print(f"write_file_ddr: Writing of {filename} to DDR {ram_to_test} complete! Total Bytes written {total_bytes}")
+        t1 = time.time()
+        print(f"write_file_ddr: Writing of {filename} to DDR {ram_to_test} complete! Total Bytes written {total_bytes} in {t1-t0} seconds")
     def read_file_ddr(self,ram_to_test,bytes_to_read,filename):
         address_to_read = 0
+        t0 = time.time()
         with open(filename,"wb") as f:
             while bytes_to_read>0:
                 if bytes_to_read>2**16:
@@ -167,7 +170,8 @@ class dbe_intf_class:
                 #print(type(data))
                 #print(type(data[0]))
                 f.write(data)
-        print(f"read_file_ddr: Read of DDR {ram_to_test} to {filename} complete!")
+        t1 = time.time()
+        print(f"read_file_ddr: Read of DDR {ram_to_test} to {filename} complete in {t1-t0} seconds!")
                            
     def release_resets(self):
         # some blocks have their own reset which we probably should release
