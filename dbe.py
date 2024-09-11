@@ -13,12 +13,13 @@ import struct
 import argparse
 
 class dbe_intf_class:
-    def __init__(self, base_addr):
+    def __init__(self, base_addr,num_input_processors):
         #print(f"Initing Baseaddr = 0x{hex(base_addr)}")
         self.base_addr = base_addr #0xF9100000
         self.fd = os.open("/dev/mem", os.O_RDWR | os.O_SYNC)
         self.mapping = mmap.mmap(self.fd, 2**20, flags=mmap.MAP_SHARED, prot=(mmap.PROT_READ | mmap.PROT_WRITE), offset=self.base_addr)
         self.mv = memoryview(self.mapping)
+        self.num_input_processors = num_input_processors
 
     def write_reg32(self,address,data):
         for i in range(len(data)):
@@ -64,11 +65,15 @@ class dbe_intf_class:
             wait_idx=wait_idx+1
             #print(f"waitidx = {wait_idx}")
 
-    def write_extddr(self,address:int,bytes_to_write:bytes, ram_to_test:int):
+    def write_extddr(self,address:int,bytes_to_write:bytes, ram_to_test:int, use_address:bool):
         #print(f"write_extddr called  address={address} bytes_to_write={len(bytes_to_write)} ram_to_test={ram_to_test}")
         # The write interface is always 512-bits, we zero extend any data to a 512-byte boundary
         bytes_written = 0
         cur_address = address
+        if ram_to_test>1:
+            raise AssertionError
+        if ram_to_test<0:
+            raise AssertionError
         while len(bytes_to_write)>bytes_written:
             # Verify not busy
             #self.check_ddr_busy()
@@ -88,26 +93,32 @@ class dbe_intf_class:
                 self.write_reg32(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTDATAW_0_HOSTWRITEDATA,struct.unpack("I"*(len(burst_bytes)//4),burst_bytes))
                 bytes_written = bytes_written + 64
             #Execute the actual write
-            low_address = cur_address % (2**32)
-            self.write_reg32(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL0,[low_address])
-            ctrl_word = cur_address >> 32
-            if ctrl_word>=1024:
-                raise AssertionError
+            if use_address:
+                low_address = cur_address % (2**32)
+                self.write_reg32(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL0,[low_address])
+                ctrl_word = cur_address >> 32               
+                if ctrl_word>=256:
+                    raise AssertionError
+                ctrl_word = ctrl_word + 2**dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_SETADDRESS_OFFSET
+            else:
+                ctrl_word = 0
             # set the write flag
             ctrl_word = ctrl_word + 2**dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_RW_FLAG_OFFSET
             # set the ram flag
-            if ram_to_test>1:
-                raise AssertionError
-            if ram_to_test<0:
-                raise AssertionError
+
             ctrl_word = ctrl_word + ram_to_test*(2**dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_RAMSELECT_OFFSET)
             self.write_reg32(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1,[ctrl_word])
             cur_address = cur_address + 64
         #print(f"write_extddr: Bytes Written = {bytes_written}")
         
         
-    def read_extddr(self,address:int, bytes_to_read:int,ram_to_test:int):
+    def read_extddr(self,address:int, bytes_to_read:int,ram_to_test:int, use_address:bool):
         #print(f"read_extddr called  address={address} bytes_to_read={bytes_to_read} ram_to_test={ram_to_test}")
+        # set the ram flag
+        if ram_to_test>1:
+            raise AssertionError
+        if ram_to_test<0:
+            raise AssertionError        
         bytes_left_to_read = bytes_to_read
         #bytes_completed = 0
         cur_address = address
@@ -118,16 +129,15 @@ class dbe_intf_class:
             # Verify not busy
             #self.check_ddr_busy()
             # read 64 bytes from ram at the cur address
-            low_address = cur_address % (2**32)
-            self.write_reg32(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL0,[low_address])
-            ctrl_word = cur_address >> 32
-            if ctrl_word>=1024:
-                raise AssertionError
-            # set the ram flag
-            if ram_to_test>1:
-                raise AssertionError
-            if ram_to_test<0:
-                raise AssertionError
+            if use_address:
+                low_address = cur_address % (2**32)
+                self.write_reg32(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL0,[low_address])
+                ctrl_word = cur_address >> 32
+                if ctrl_word>=256:
+                    raise AssertionError
+                ctrl_word = ctrl_word + 2**dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_SETADDRESS_OFFSET
+            else:
+                ctrl_word = 0
             ctrl_word = ctrl_word + ram_to_test*(2**dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_RAMSELECT_OFFSET)
             self.write_reg32(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1,[ctrl_word])
             cur_address = cur_address + 64            
@@ -146,18 +156,21 @@ class dbe_intf_class:
         address_to_write = 0
         total_bytes = 0
         t0 = time.time()
+        use_address = True
         with open(filename,"rb") as f:
             while (bytes_to_write := f.read(2**12)):
                 total_bytes = total_bytes + len(bytes_to_write)
                 if address_to_write%(2**20)==0:
                     print(f"write_file_ddr: Writing to Address {address_to_write}")
                 #print(f"Writing {len(bytes_to_write)} from {filename} to DDR {ram_to_test}")                
-                self.write_extddr(address_to_write,bytes_to_write,ram_to_test) 
+                self.write_extddr(address_to_write,bytes_to_write,ram_to_test,use_address)
+                use_address = False 
                 address_to_write = address_to_write + len(bytes_to_write)
         t1 = time.time()
         print(f"write_file_ddr: Writing of {filename} to DDR {ram_to_test} complete! Total Bytes written {total_bytes} in {t1-t0} seconds")
     def read_file_ddr(self,ram_to_test,bytes_to_read,filename):
         address_to_read = 0
+        use_address = True
         t0 = time.time()
         with open(filename,"wb") as f:
             while bytes_to_read>0:
@@ -168,7 +181,8 @@ class dbe_intf_class:
                 #print(f"read_file_ddr: Reading {bytes_in_burst} to {filename} from DDR {ram_to_test}")
                 if address_to_read%(2**20)==0:
                     print(f"read_file_ddr: Reading from Address {address_to_read}")
-                data=self.read_extddr(address_to_read,bytes_in_burst,ram_to_test) 
+                data=self.read_extddr(address_to_read,bytes_in_burst,ram_to_test,use_address)
+                use_address = False 
                 address_to_read = address_to_read + bytes_in_burst
                 bytes_to_read = bytes_to_read - bytes_in_burst
                 #print(type(data))
@@ -203,7 +217,7 @@ class dbe_intf_class:
         print(f"Enabling JESD at 0x{baseaddr:0>8X} with 0x{data_to_write[0]:0>8X}")
         # Enable JESD with the asked for Sysref Delay
         self.write_reg32(baseaddr+dbe_mm.ADDR_JESD_TI_JMODE30_JESDCONTROL,data_to_write)
-
+    
     def check_jesd_status(self,baseaddr,clearerror):
         print(f"Checking Current JESD Status for JESD addr 0x{baseaddr:0>8X}")
         jesd_status_reg=self.read_reg32(baseaddr+dbe_mm.ADDR_JESD_TI_JMODE30_JESDCONTROL,8)
@@ -223,6 +237,149 @@ class dbe_intf_class:
             for idx in range(3,8):
                 cur_control = jesd_status_reg[idx]
                 self.write_reg32(baseaddr+dbe_mm.ADDR_JESD_TI_JMODE30_JESDCONTROL+idx*4,[cur_control])
+
+    def set_input_processor_settings(self,input_mapping):
+        #input_settings.mux_control          := (0=>0,1=>1,others => 1);
+        #input_settings.resize_message_size  := (others => c_datasamples_in_packet);
+        #input_settings.resize_input_mapping := (others => g_input_mapping);
+        #input_settings.length_of_second     := (others => 200000);
+        #input_settings.delay_time           := (others => 199960);
+        #input_settings.stream_number        := (others => x"DEADBEEF");
+        #input_settings.epoch_sec            := (others => x"12345678");
+        #input_settings.sample_count         := (others => x"00000000");\
+        c_input_samples_wide    : int = 40
+        c_out_packet_size       : int = 7  
+        c_sample_Width          : int = 12
+        c_output_samples_wide   : int = 16
+        c_jesd_input_mux_cnt    : int = 1
+        c_input_processor_cnt   : int = self.num_input_processors
+        c_mult_frame_phase      : list[int] = (c_jesd_input_mux_cnt*c_input_processor_cnt)*[16]
+        c_datasamples_in_packet : int = (2**c_out_packet_size)*c_input_samples_wide
+        c_length_of_second      : int = 200000000 # cycles in a second, frame clock is 200MHz
+        c_delay_time            : list[int] = (c_input_processor_cnt)*[199999960]
+        c_stream_base           : int = 0xDEADBE00
+        c_sync_sample           : list[int] = c_input_processor_cnt*[0]
+        print(f"set_input_processor_settings: Configureing Input Processor")
+
+        #set Mux Control Flags, the prototype doesn't use Muxes, so for now, just write 0 to all mux controls
+        
+        for idx in range(c_input_processor_cnt):
+            a_to_write_aximm = dbe_mm.ADDR_DBE_PROTO_TOP_DBE_INPUT_PROCESSOR+dbe_mm.ADDR_DBE_INPUT_PROCESSOR_JESD_INPUT_CHANNELS_0_MUXCONTROL + ((dbe_mm.ADDR_DBE_INPUT_PROCESSOR_JESD_INPUT_CHANNELS_1_MUXCONTROL - dbe_mm.ADDR_DBE_INPUT_PROCESSOR_JESD_INPUT_CHANNELS_0_MUXCONTROL)*idx)
+            d_to_write_aximm = 0 
+            self.write_reg32(a_to_write_aximm,[d_to_write_aximm])
+        
+        # configure IQ Message Resizers
+        for idx in range(c_input_processor_cnt/2):
+            a_to_write_aximm = dbe_mm.ADDR_DBE_PROTO_TOP_DBE_INPUT_PROCESSOR+dbe_mm.ADDR_DBE_INPUT_PROCESSOR_IQ_MESSAGE_RESIZER_0_MESSAGESIZE + ((dbe_mm.ADDR_DBE_INPUT_PROCESSOR_IQ_MESSAGE_RESIZER_1_MESSAGESIZE - dbe_mm.ADDR_DBE_INPUT_PROCESSOR_IQ_MESSAGE_RESIZER_0_MESSAGESIZE)*idx)
+            d_to_write_aximm = c_datasamples_in_packet
+            self.write_reg32(a_to_write_aximm,[d_to_write_aximm])
+            a_to_write_aximm = dbe_mm.ADDR_DBE_PROTO_TOP_DBE_INPUT_PROCESSOR+dbe_mm.ADDR_DBE_INPUT_PROCESSOR_IQ_MESSAGE_RESIZER_0_INPUTMAPPING + ((dbe_mm.ADDR_DBE_INPUT_PROCESSOR_IQ_MESSAGE_RESIZER_1_INPUTMAPPING - dbe_mm.ADDR_DBE_INPUT_PROCESSOR_IQ_MESSAGE_RESIZER_0_INPUTMAPPING)*idx)
+            d_to_write_aximm = input_mapping[idx]
+            self.write_reg32(a_to_write_aximm,[d_to_write_aximm])
+        
+
+        for idx in range(c_input_processor_cnt):
+            a_to_write_aximm = dbe_mm.ADDR_DBE_PROTO_TOP_DBE_INPUT_PROCESSOR+dbe_mm.ADDR_DBE_INPUT_PROCESSOR_JESD_INPUT_CHANNELS_0+(dbe_mm.ADDR_DBE_INPUT_PROCESSOR_JESD_INPUT_CHANNELS_1- dbe_mm.ADDR_DBE_INPUT_PROCESSOR_JESD_INPUT_CHANNELS_0)*idx
+            d_to_write_aximm = c_length_of_second
+            self.write_reg32(a_to_write_aximm+dbe_mm.ADDR_JESD_INPUT_PROCESSOR_WITH_AXIMM_LENGTH_OF_SECOND,[d_to_write_aximm])
+
+            d_to_write_aximm = c_delay_time[idx]
+            self.write_reg32(a_to_write_aximm+dbe_mm.ADDR_JESD_INPUT_PROCESSOR_WITH_AXIMM_SECOND_DELAY_TIME,[d_to_write_aximm])
+ 
+            d_to_write_aximm = c_stream_base + idx
+            self.write_reg32(a_to_write_aximm+dbe_mm.ADDR_JESD_INPUT_PROCESSOR_WITH_AXIMM_STREAM_NUMBER,[d_to_write_aximm])
+            
+            #configure for +1 second from current time, we'll loop until 0.5 of a second before starting channel in the channel start code
+            d_to_write_aximm = int(time.time())+1
+            self.write_reg32(a_to_write_aximm+dbe_mm.ADDR_JESD_INPUT_PROCESSOR_WITH_AXIMM_EPOCH_SEC,[d_to_write_aximm])
+
+            # sync sample is set to 0 for now.
+
+            d_to_write_aximm = c_sync_sample[idx]
+            self.write_reg32(a_to_write_aximm+dbe_mm.ADDR_JESD_INPUT_PROCESSOR_WITH_AXIMM_SYNC_SAMPLE_COUNT,[d_to_write_aximm])
+
+
+    def send_start_input_proc_cmd(self,input_proc_num:int,fpga_chan_num:int,channel_change:bool,pps_sync:bool,delay_mux:int):
+        if fpga_chan_num>=(2**dbe_mm.JESD_INPUT_PROCESSOR_WITH_AXIMM_STARTCHANNEL_REG_FPGA_CHANNEL_NUM_WIDTH):
+            raise AssertionError
+        dtemp = fpga_chan_num
+        if channel_change:
+            dtemp = dtemp + 2**dbe_mm.JESD_INPUT_PROCESSOR_WITH_AXIMM_STARTCHANNEL_REG_CHANNEL_CHANGING_FLAG_OFFSET
+        if pps_sync:
+            dtemp = dtemp + 2**dbe_mm.JESD_INPUT_PROCESSOR_WITH_AXIMM_STARTCHANNEL_REG_PPS_SYNC_REQ_OFFSET
+            timenow=time.time()
+            tfrac = timenow - int(timenow)
+            if tfrac<0.5:
+                print('send_start_input_proc: Must set time past 0.5second past the second')
+                raise AssertionError
+            if tfrac>0.7:
+                print('Must set time before 0.7seconds past the second')
+                raise AssertionError
+        if delay_mux>=(2**dbe_mm.JESD_INPUT_PROCESSOR_WITH_AXIMM_STARTCHANNEL_REG_DELAY_MUX_REG_WIDTH):
+            raise AssertionError
+        dtemp = dtemp + delay_mux*(2**dbe_mm.JESD_INPUT_PROCESSOR_WITH_AXIMM_STARTCHANNEL_REG_DELAY_MUX_REG_OFFSET)
+        a_to_write_aximm = dbe_mm.ADDR_DBE_PROTO_TOP_DBE_INPUT_PROCESSOR+ dbe_mm.ADDR_DBE_INPUT_PROCESSOR_JESD_INPUT_CHANNELS_0+(dbe_mm.ADDR_DBE_INPUT_PROCESSOR_JESD_INPUT_CHANNELS_1-dbe_mm.ADDR_DBE_INPUT_PROCESSOR_JESD_INPUT_CHANNELS_0)*input_proc_num; 
+        self.write_reg32(dbe_mm.ADDR_JESD_INPUT_PROCESSOR_WITH_AXIMM_STARTCHANNEL_REG+a_to_write_aximm,[dtemp]);        
+
+    def waituntiltime(self,t_time_frac,sysrefdelay,bitrev):
+        timenow=time.time()
+        print(f"waituntiltime:Start time {timenow}")
+        tfrac = timenow - int(timenow)
+        while tfrac>t_time_frac:
+            timenow=time.time()
+            tfrac = timenow - int(timenow)
+        while tfrac<t_time_frac:
+            timenow=time.time()
+            tfrac = timenow - int(timenow)
+        print(f"waituntiltime: Start time {timenow}")
+                                    
+    def start_input_proc(self,input_mapping,sysrefdelay,bitrev):
+        print(f"Starting Input processor")
+        self.waituntiltime(0.6)
+        self.set_input_processor_settings(self,input_mapping)
+        self.waituntiltime(0.1)
+        
+        for input_proc_idx in range(self.num_input_processors):
+            self.send_start_input_proc_cmd(input_proc_idx,input_proc_idx,True,False,0)
+        
+        # Here we enable the JESD blocks
+        self.enable_jesd(self,dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30A,sysrefdelay,bitrev)
+        self.enable_jesd(self,dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30B,sysrefdelay,bitrev)
+
+        # Now we wait for 0.5seconds
+        self.waituntiltime(0.5)
+        for input_proc_idx in range(self.num_input_processors):
+            self.send_start_input_proc_cmd(input_proc_idx,input_proc_idx,False,True,0)        
+    
+    def check_input_processor(self,input_proc_idx:int):
+        a_to_write_aximm = dbe_mm.ADDR_DBE_PROTO_TOP_DBE_INPUT_PROCESSOR+ dbe_mm.ADDR_DBE_INPUT_PROCESSOR_JESD_INPUT_CHANNELS_0+(dbe_mm.ADDR_DBE_INPUT_PROCESSOR_JESD_INPUT_CHANNELS_1-dbe_mm.ADDR_DBE_INPUT_PROCESSOR_JESD_INPUT_CHANNELS_0)*input_proc_idx
+        d_read=self.read_reg32(a_to_write_aximm+dbe_mm.ADDR_JESD_INPUT_PROCESSOR_WITH_AXIMM_PPS_ERROR,1)
+        print(f"check_input_processor: input_proc_idx = {input_proc_idx} PPSError = {d_read[0]}")
+        d_read=self.read_reg32(a_to_write_aximm+dbe_mm.ADDR_JESD_INPUT_PROCESSOR_WITH_AXIMM_MULTI_FRAMES_COUNTER,1)
+        print(f"check_input_processor: input_proc_idx = {input_proc_idx} Multi Frames Received = {d_read[0]}")
+
+        d_read=self.read_reg32(a_to_write_aximm+dbe_mm.ADDR_JESD_INPUT_PROCESSOR_WITH_AXIMM_J204_ERRORS,1)
+        print(f"check_input_processor: input_proc_idx = {input_proc_idx} Arrival Frame = {d_read[0]%256} Error Reg = 0x{d_read[0]:0>8x}")
+        error_ack = d_read[0] & 0xFFFF0000
+        self.write_reg32(a_to_write_aximm+dbe_mm.ADDR_JESD_INPUT_PROCESSOR_WITH_AXIMM_J204_ERRORS,[error_ack])
+
+        d_read=self.read_reg32(a_to_write_aximm+dbe_mm.ADDR_JESD_INPUT_PROCESSOR_WITH_AXIMM_FRAME_ERROR_CNT,1)
+        print(f"check_input_processor: input_proc_idx = {input_proc_idx} Frame Error Cnt = 0x{d_read[0]:0>8x}")
+
+        d_read=self.read_reg32(a_to_write_aximm+dbe_mm.ADDR_JESD_INPUT_PROCESSOR_WITH_AXIMM_AXI_BUFFER_ERRORS,1)
+        print(f"check_input_processor: input_proc_idx = {input_proc_idx} AXI Buffer Errors = 0x{d_read[0]:0>8x}")
+
+    def check_resize_process(self,resize_idx:int):
+        a_to_write_aximm = dbe_mm.ADDR_DBE_PROTO_TOP_DBE_INPUT_PROCESSOR+dbe_mm.ADDR_DBE_INPUT_PROCESSOR_IQ_MESSAGE_RESIZER_0_RESIZEERRORS + ((dbe_mm.ADDR_DBE_INPUT_PROCESSOR_IQ_MESSAGE_RESIZER_1_RESIZEERRORS - dbe_mm.ADDR_DBE_INPUT_PROCESSOR_IQ_MESSAGE_RESIZER_0_RESIZEERRORS)*resize_idx)
+        d_read=self.read_reg32(a_to_write_aximm,1)
+        print(f"check_resize_process: Resize_Idx = {resize_idx} ResizeErrors = 0x{d_read[0]:0>8x}")
+
+    def check_dbe_input_process(self):
+        for idx in range(self.num_input_processors/2):
+            self.check_resize_process(idx)
+        for idx in range(self.num_input_processors):
+            self.check_input_processor(idx)
+    
 
     def print_ver_info(self):
         #print('Checking Versions')
@@ -367,9 +524,12 @@ if __name__=="__main__":
     parser.add_argument("-s", "--Status_Jesd", nargs=2, help = "Print JESD Status, takes 2 positional parameters <jesd_port> <reset_status_regs> ")
     parser.add_argument("-d", "--Read_DDR", nargs=3, help = "Read DDR Ram to File, takes 3 positional parameters <ram_port> <bytes_to_read> <filename>  ")
     parser.add_argument("-w", "--Write_DDR", nargs=2, help = "Read DDR Ram to File, takes 2 positional parameters <ram_port> <filename>  ")
+    #start_input_proc(self,input_mapping,sysrefdelay,bitrev):
+    parser.add_argument("-e", "--InputProcess", nargs=3, help = "Start the Input Processor <input_mapping> <sysrefdelay> <bitrev> ")
+    parser.add_argument("-f", "--InputStatus", action='store_true', help = "Check Status of Input Processor")
     #parser.add_argument("-s", "--Status_JesdB", type=int, choices=range(2), help = "Print JESD Status for port B")
 
-    dbe=dbe_intf_class(0xF9100000)
+    dbe=dbe_intf_class(0xF9100000,2)
     args = parser.parse_args()
     valid_arg=False
     if args.clocks != None:
@@ -398,6 +558,12 @@ if __name__=="__main__":
         valid_arg=True
     if args.Write_DDR != None:
         dbe.write_file_ddr(int(args.Write_DDR[0]),args.Write_DDR[1])
+        valid_arg=True
+    if args.InputProcess != None:
+        dbe.start_input_proc(int(args.InputProcess[0]),int(args.InputProcess[1]),int(args.InputProcess[2]))
+        valid_arg=True
+    if args.InputStatus:
+        dbe.check_dbe_input_process()
         valid_arg=True
     if valid_arg==False:
         parser.print_help(sys.stderr)
