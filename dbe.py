@@ -71,7 +71,7 @@ class dbe_intf_class:
         cur_address = address
         while len(bytes_to_write)>bytes_written:
             # Verify not busy
-            #self.check_ddr_busy()
+            self.check_ddr_busy()
             if bytes_written%(2**16)==0:
                 print(f"write_extddr: Bytes Written = {bytes_written}")
             # Write new data to write data registers
@@ -116,7 +116,7 @@ class dbe_intf_class:
             if bytes_completed%(2**16)==0:
                 print(f"read_extddr: Bytes Completed {bytes_completed} bytes left to read {bytes_left_to_read}")
             # Verify not busy
-            #self.check_ddr_busy()
+            self.check_ddr_busy()
             # read 64 bytes from ram at the cur address
             low_address = cur_address % (2**32)
             self.write_reg32(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL0,[low_address])
@@ -133,7 +133,7 @@ class dbe_intf_class:
             cur_address = cur_address + 64            
             # Verify not busy
             # Verify not busy
-            #self.check_ddr_busy()
+            self.check_ddr_busy()
             # Capture the 64 bytes we've read and convert to bytes
             data = self.read_bytes(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTDATAR_0_HOSTREADDATA,64)
             bytedata += data
