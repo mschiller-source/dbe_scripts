@@ -72,7 +72,7 @@ class dbe_intf_class:
         while len(bytes_to_write)>bytes_written:
             # Verify not busy
             self.check_ddr_busy()
-            if bytes_written%(2**16)==0:
+            #if bytes_written%(2**16)==0:
                 #print(f"write_extddr: Bytes Written = {bytes_written}")
             # Write new data to write data registers
             if len(bytes_to_write)>=(bytes_written+64):
