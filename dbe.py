@@ -65,7 +65,7 @@ class dbe_intf_class:
             #print(f"waitidx = {wait_idx}")
 
     def write_extddr(self,address:int,bytes_to_write:bytes, ram_to_test:int):
-        print(f"write_extddr called  address={address} bytes_to_write={len(bytes_to_write)} ram_to_test={ram_to_test}")
+        #print(f"write_extddr called  address={address} bytes_to_write={len(bytes_to_write)} ram_to_test={ram_to_test}")
         # The write interface is always 512-bits, we zero extend any data to a 512-byte boundary
         bytes_written = 0
         cur_address = address
