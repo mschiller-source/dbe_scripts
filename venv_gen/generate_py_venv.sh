@@ -8,10 +8,11 @@ source ~/pyvenv/bin/activate
 echo Installing pip
 python -m ensurepip --upgrade
 pip install --upgrade pip
-echo Install pydevmem
-cd pydevmem
-pip install .
+#echo Install pydevmem
+#cd pydevmem
+#pip install .
 pip install python-gitlab autocompletion
+pip install numpy
 
 if [ "$USER" == "root" ]
 then
