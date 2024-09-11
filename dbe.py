@@ -107,7 +107,7 @@ class dbe_intf_class:
         
         
     def read_extddr(self,address:int, bytes_to_read:int,ram_to_test:int):
-        print(f"read_extddr called  address={address} bytes_to_read={bytes_to_read} ram_to_test={ram_to_test}")
+        #print(f"read_extddr called  address={address} bytes_to_read={bytes_to_read} ram_to_test={ram_to_test}")
         bytes_left_to_read = bytes_to_read
         #bytes_completed = 0
         cur_address = address
@@ -139,7 +139,7 @@ class dbe_intf_class:
             bytedata += data
             bytes_left_to_read = bytes_left_to_read - 64
             #bytes_completed = bytes_completed + 64
-        print(f"read_extddr: Read Complete")
+        #print(f"read_extddr: Read Complete")
         return bytedata[0:bytes_to_read]
     
     def write_file_ddr(self,ram_to_test,filename):
@@ -163,7 +163,9 @@ class dbe_intf_class:
                     bytes_in_burst = 2**12
                 else:
                     bytes_in_burst = bytes_to_read
-                print(f"read_file_ddr: Reading {bytes_in_burst} to {filename} from DDR {ram_to_test}")
+                #print(f"read_file_ddr: Reading {bytes_in_burst} to {filename} from DDR {ram_to_test}")
+                if address_to_read%(2**20)==0:
+                    print(f"read_file_ddr: Reading from Address {address_to_read}")
                 data=self.read_extddr(address_to_read,bytes_in_burst,ram_to_test) 
                 address_to_read = address_to_read + bytes_in_burst
                 bytes_to_read = bytes_to_read - bytes_in_burst
