@@ -147,9 +147,11 @@ class dbe_intf_class:
         total_bytes = 0
         t0 = time.time()
         with open(filename,"rb") as f:
-            while (bytes_to_write := f.read(2**18)):
+            while (bytes_to_write := f.read(2**12)):
                 total_bytes = total_bytes + len(bytes_to_write)
-                print(f"Writing {len(bytes_to_write)} from {filename} to DDR {ram_to_test}")                
+                if address_to_write%(2**20)==0:
+                    print(f"write_file_ddr: Writing to Address {address_to_write}")
+                #print(f"Writing {len(bytes_to_write)} from {filename} to DDR {ram_to_test}")                
                 self.write_extddr(address_to_write,bytes_to_write,ram_to_test) 
                 address_to_write = address_to_write + len(bytes_to_write)
         t1 = time.time()
