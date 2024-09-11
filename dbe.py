@@ -73,7 +73,7 @@ class dbe_intf_class:
             # Verify not busy
             self.check_ddr_busy()
             if bytes_written%(2**16)==0:
-                print(f"write_extddr: Bytes Written = {bytes_written}")
+                #print(f"write_extddr: Bytes Written = {bytes_written}")
             # Write new data to write data registers
             if len(bytes_to_write)>=(bytes_written+64):
                 burst_bytes = bytes_to_write[bytes_written:bytes_written+64]
@@ -103,18 +103,18 @@ class dbe_intf_class:
             ctrl_word = ctrl_word + ram_to_test*(2**dbe_mm.AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1_RAMSELECT_OFFSET)
             self.write_reg32(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTCTRL1,[ctrl_word])
             cur_address = cur_address + 64
-        print(f"write_extddr: Bytes Written = {bytes_written}")
+        #print(f"write_extddr: Bytes Written = {bytes_written}")
         
         
     def read_extddr(self,address:int, bytes_to_read:int,ram_to_test:int):
         print(f"read_extddr called  address={address} bytes_to_read={bytes_to_read} ram_to_test={ram_to_test}")
         bytes_left_to_read = bytes_to_read
-        bytes_completed = 0
+        #bytes_completed = 0
         cur_address = address
         bytedata = bytes(0)
         while bytes_left_to_read>0:
-            if bytes_completed%(2**16)==0:
-                print(f"read_extddr: Bytes Completed {bytes_completed} bytes left to read {bytes_left_to_read}")
+            #if bytes_completed%(2**16)==0:
+            #    print(f"read_extddr: Bytes Completed {bytes_completed} bytes left to read {bytes_left_to_read}")
             # Verify not busy
             self.check_ddr_busy()
             # read 64 bytes from ram at the cur address
@@ -138,7 +138,7 @@ class dbe_intf_class:
             data = self.read_bytes(dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_HOSTDATAR_0_HOSTREADDATA,64)
             bytedata += data
             bytes_left_to_read = bytes_left_to_read - 64
-            bytes_completed = bytes_completed + 64
+            #bytes_completed = bytes_completed + 64
         print(f"read_extddr: Read Complete")
         return bytedata[0:bytes_to_read]
     
