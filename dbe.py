@@ -272,7 +272,7 @@ class dbe_intf_class:
             self.write_reg32(a_to_write_aximm,[d_to_write_aximm])
         
         # configure IQ Message Resizers
-        for idx in range(c_input_processor_cnt/2):
+        for idx in range(c_input_processor_cnt//2):
             a_to_write_aximm = dbe_mm.ADDR_DBE_PROTO_TOP_DBE_INPUT_PROCESSOR+dbe_mm.ADDR_DBE_INPUT_PROCESSOR_IQ_MESSAGE_RESIZER_0_MESSAGESIZE + ((dbe_mm.ADDR_DBE_INPUT_PROCESSOR_IQ_MESSAGE_RESIZER_1_MESSAGESIZE - dbe_mm.ADDR_DBE_INPUT_PROCESSOR_IQ_MESSAGE_RESIZER_0_MESSAGESIZE)*idx)
             d_to_write_aximm = c_datasamples_in_packet
             self.write_reg32(a_to_write_aximm,[d_to_write_aximm])
