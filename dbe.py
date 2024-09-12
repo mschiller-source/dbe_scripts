@@ -379,7 +379,7 @@ class dbe_intf_class:
         print(f"check_resize_process: Resize_Idx = {resize_idx} ResizeErrors = 0x{d_read[0]:0>8x}")
 
     def check_dbe_input_process(self):
-        for idx in range(self.num_input_processors/2):
+        for idx in range(self.num_input_processors//2):
             self.check_resize_process(idx)
         for idx in range(self.num_input_processors):
             self.check_input_processor(idx)
