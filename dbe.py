@@ -347,8 +347,8 @@ class dbe_intf_class:
             self.send_start_input_proc_cmd(input_proc_idx,input_proc_idx,True,False,0)
         
         # Here we enable the JESD blocks
-        self.enable_jesd(self,dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30A,sysrefdelay,bitrev)
-        self.enable_jesd(self,dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30B,sysrefdelay,bitrev)
+        self.enable_jesd(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30A,sysrefdelay,bitrev)
+        self.enable_jesd(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30B,sysrefdelay,bitrev)
 
         # Now we wait for 0.5seconds
         self.waituntiltime(0.5)
