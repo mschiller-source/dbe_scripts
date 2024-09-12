@@ -324,7 +324,7 @@ class dbe_intf_class:
         a_to_write_aximm = dbe_mm.ADDR_DBE_PROTO_TOP_DBE_INPUT_PROCESSOR+ dbe_mm.ADDR_DBE_INPUT_PROCESSOR_JESD_INPUT_CHANNELS_0+(dbe_mm.ADDR_DBE_INPUT_PROCESSOR_JESD_INPUT_CHANNELS_1-dbe_mm.ADDR_DBE_INPUT_PROCESSOR_JESD_INPUT_CHANNELS_0)*input_proc_num; 
         self.write_reg32(dbe_mm.ADDR_JESD_INPUT_PROCESSOR_WITH_AXIMM_STARTCHANNEL_REG+a_to_write_aximm,[dtemp]);        
 
-    def waituntiltime(self,t_time_frac,sysrefdelay,bitrev):
+    def waituntiltime(self,t_time_frac):
         timenow=time.time()
         print(f"waituntiltime:Start time {timenow}")
         tfrac = timenow - int(timenow)
