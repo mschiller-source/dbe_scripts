@@ -339,7 +339,7 @@ class dbe_intf_class:
     def start_input_proc(self,input_mapping,sysrefdelay,bitrev):
         print(f"Starting Input processor")
         self.waituntiltime(0.6)
-        self.set_input_processor_settings(self,input_mapping)
+        self.set_input_processor_settings(input_mapping)
         self.waituntiltime(0.1)
         
         for input_proc_idx in range(self.num_input_processors):
