@@ -284,9 +284,11 @@ class dbe_intf_class:
         for idx in range(c_input_processor_cnt):
             a_to_write_aximm = dbe_mm.ADDR_DBE_PROTO_TOP_DBE_INPUT_PROCESSOR+dbe_mm.ADDR_DBE_INPUT_PROCESSOR_JESD_INPUT_CHANNELS_0+(dbe_mm.ADDR_DBE_INPUT_PROCESSOR_JESD_INPUT_CHANNELS_1- dbe_mm.ADDR_DBE_INPUT_PROCESSOR_JESD_INPUT_CHANNELS_0)*idx
             d_to_write_aximm = c_length_of_second
+            print(f" Setting Length of Second Register 0x{a_to_write_aximm+dbe_mm.ADDR_JESD_INPUT_PROCESSOR_WITH_AXIMM_LENGTH_OF_SECOND:0>8X} to 0x{d_to_write_aximm:0>8X}")
             self.write_reg32(a_to_write_aximm+dbe_mm.ADDR_JESD_INPUT_PROCESSOR_WITH_AXIMM_LENGTH_OF_SECOND,[d_to_write_aximm])
 
             d_to_write_aximm = c_delay_time[idx]
+            print(f" Setting SecondDelay Register 0x{a_to_write_aximm+dbe_mm.ADDR_JESD_INPUT_PROCESSOR_WITH_AXIMM_LENGTH_OF_SECOND:0>8X} to 0x{d_to_write_aximm:0>8X}")
             self.write_reg32(a_to_write_aximm+dbe_mm.ADDR_JESD_INPUT_PROCESSOR_WITH_AXIMM_SECOND_DELAY_TIME,[d_to_write_aximm])
  
             d_to_write_aximm = c_stream_base + idx
