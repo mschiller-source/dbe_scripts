@@ -21,8 +21,10 @@ class dbe_intf_class:
         self.mv = memoryview(self.mapping)
         self.num_input_processors = num_input_processors
 
-    def write_reg32(self,address,data):
+    def write_reg32(self,address,data,print=0):
         for i in range(len(data)):
+            if print==1:
+                print(f"write_reg32: Writing 0x{data[i]:0>8X} to address 0x{(address + 4*i):0>8X}")
             mv_as_int32 = self.mv.cast('I')  # Note "I" works as intended, "L" still results in duplicate writes; "LL" is not an option
             mv_as_int32[i+(address // 4)] = data[i]
     
@@ -285,11 +287,11 @@ class dbe_intf_class:
             a_to_write_aximm = dbe_mm.ADDR_DBE_PROTO_TOP_DBE_INPUT_PROCESSOR+dbe_mm.ADDR_DBE_INPUT_PROCESSOR_JESD_INPUT_CHANNELS_0+(dbe_mm.ADDR_DBE_INPUT_PROCESSOR_JESD_INPUT_CHANNELS_1- dbe_mm.ADDR_DBE_INPUT_PROCESSOR_JESD_INPUT_CHANNELS_0)*idx
             d_to_write_aximm = c_length_of_second
             print(f" Setting Length of Second Register 0x{a_to_write_aximm+dbe_mm.ADDR_JESD_INPUT_PROCESSOR_WITH_AXIMM_LENGTH_OF_SECOND:0>8X} to 0x{d_to_write_aximm:0>8X}")
-            self.write_reg32(a_to_write_aximm+dbe_mm.ADDR_JESD_INPUT_PROCESSOR_WITH_AXIMM_LENGTH_OF_SECOND,[d_to_write_aximm])
+            self.write_reg32(a_to_write_aximm+dbe_mm.ADDR_JESD_INPUT_PROCESSOR_WITH_AXIMM_LENGTH_OF_SECOND,[d_to_write_aximm],1)
 
             d_to_write_aximm = c_delay_time[idx]
             print(f" Setting SecondDelay Register 0x{a_to_write_aximm+dbe_mm.ADDR_JESD_INPUT_PROCESSOR_WITH_AXIMM_LENGTH_OF_SECOND:0>8X} to 0x{d_to_write_aximm:0>8X}")
-            self.write_reg32(a_to_write_aximm+dbe_mm.ADDR_JESD_INPUT_PROCESSOR_WITH_AXIMM_SECOND_DELAY_TIME,[d_to_write_aximm])
+            self.write_reg32(a_to_write_aximm+dbe_mm.ADDR_JESD_INPUT_PROCESSOR_WITH_AXIMM_SECOND_DELAY_TIME,[d_to_write_aximm],1)
  
             d_to_write_aximm = c_stream_base + idx
             self.write_reg32(a_to_write_aximm+dbe_mm.ADDR_JESD_INPUT_PROCESSOR_WITH_AXIMM_STREAM_NUMBER,[d_to_write_aximm])
