@@ -22,13 +22,13 @@ class dbe_intf_class:
         self.num_input_processors = num_input_processors
 
     def write_reg32(self,address,data,debug=0):
-        if address==0x880:
-            debug=1
+        #if address==0x880:
+        #    debug=1
         for i in range(len(data)):
             if debug==1:
                 data_tmp = data[i]
                 address_temp = address + 4*i
-                print(f'write_reg32: Writing 0x{data_tmp:0>8X} to address 0x{address_temp:0>8X}')
+                print(f'write_reg32: W32 0x{address_temp:0>8X} 0x{data_tmp:0>8X}')
             mv_as_int32 = self.mv.cast('I')  # Note "I" works as intended, "L" still results in duplicate writes; "LL" is not an option
             mv_as_int32[i+(address // 4)] = data[i]
     
@@ -291,7 +291,7 @@ class dbe_intf_class:
 
         for idx in range(c_input_processor_cnt):
             print("set_input_processor_settings: Configuring Main Input Processor settings")
-            a_to_write_aximm = dbe_mm.ADDR_DBE_PROTO_TOP_DBE_INPUT_PROCESSOR+dbe_mm.ADDR_DBE_INPUT_PROCESSOR_JESD_INPUT_CHANNELS_0+(dbe_mm.ADDR_DBE_INPUT_PROCESSOR_JESD_INPUT_CHANNELS_1- dbe_mm.ADDR_DBE_INPUT_PROCESSOR_JESD_INPUT_CHANNELS_0)*idx
+            a_to_write_aximm = dbe_mm.ADDR_DBE_PROTO_TOP_DBE_INPUT_PROCESSOR+dbe_mm.ADDR_DBE_INPUT_PROCESSOR_JESD_INPUT_CHANNELS_0_JESD_INPUT_PROCESSOR+(dbe_mm.ADDR_DBE_INPUT_PROCESSOR_JESD_INPUT_CHANNELS_1_JESD_INPUT_PROCESSOR- dbe_mm.ADDR_DBE_INPUT_PROCESSOR_JESD_INPUT_CHANNELS_0_JESD_INPUT_PROCESSOR)*idx
             d_to_write_aximm = c_length_of_second
             print(f"set_input_processor_settings: Setting Length of Second Register 0x{a_to_write_aximm+dbe_mm.ADDR_JESD_INPUT_PROCESSOR_WITH_AXIMM_LENGTH_OF_SECOND:0>8X} to 0x{d_to_write_aximm:0>8X}")
             self.write_reg32(a_to_write_aximm+dbe_mm.ADDR_JESD_INPUT_PROCESSOR_WITH_AXIMM_LENGTH_OF_SECOND,[d_to_write_aximm])
