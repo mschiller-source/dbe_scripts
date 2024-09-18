@@ -11,6 +11,8 @@ import mmap
 import dbe_proto_top_consts as dbe_mm
 import struct
 import argparse
+import easy_scpi as scpi 
+import numpy as np
 
 class dbe_intf_class:
     def __init__(self, base_addr,num_input_processors):
@@ -20,6 +22,7 @@ class dbe_intf_class:
         self.mapping = mmap.mmap(self.fd, 2**20, flags=mmap.MAP_SHARED, prot=(mmap.PROT_READ | mmap.PROT_WRITE), offset=self.base_addr)
         self.mv = memoryview(self.mapping)
         self.num_input_processors = num_input_processors
+        self.amplitude=0
 
     def write_reg32(self,address,data,debug=0):
         #if address==0x880:
@@ -213,15 +216,16 @@ class dbe_intf_class:
         cmd_flags = dbe_mm.AXIS_TO_AXIMM_CMD_CONTROL_R_BUSY
         self.write_reg32(baseaddr+dbe_mm.ADDR_AXIS_TO_AXIMM_CMD_CONTROL,[cmd_flags])
         print(f'start_AXIS_MM_capture: Capture Started on Ram {ram_to_enable}')
-    def checkAXIS_MM_status(self,ram_to_check):
+    def checkAXIS_MM_status(self,ram_to_check,debug=0):
         if ram_to_check==0:
             baseaddr = dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_AXIS_MM_I
         else:
             baseaddr = dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_AXIS_MM_Q
-        temp=self.read_reg32(baseaddr+dbe_mm.ADDR_AXIS_TO_AXIMM_CMD_ADDR,2)
-        print(f'checkAXIS_MM_status: Cur Address 0x{temp[1]:0>8X}{temp[0]:0>8X}')
-        temp=self.read_reg32(baseaddr+dbe_mm.ADDR_AXIS_TO_AXIMM_CMD_LEN,2)
-        print(f'checkAXIS_MM_status: Total Bytes to Write 0x{temp[1]:0>8X}{temp[0]:0>8X}')
+        if debug==1:
+            temp=self.read_reg32(baseaddr+dbe_mm.ADDR_AXIS_TO_AXIMM_CMD_ADDR,2)
+            print(f'checkAXIS_MM_status: Cur Address 0x{temp[1]:0>8X}{temp[0]:0>8X}')
+            temp=self.read_reg32(baseaddr+dbe_mm.ADDR_AXIS_TO_AXIMM_CMD_LEN,2)
+            print(f'checkAXIS_MM_status: Total Bytes to Write 0x{temp[1]:0>8X}{temp[0]:0>8X}')
         cmd_reg = self.read_reg32(baseaddr+dbe_mm.ADDR_AXIS_TO_AXIMM_CMD_CONTROL,1)
         fifo_size = ((cmd_reg[0] & dbe_mm.AXIS_TO_AXIMM_CMD_CONTROL_LGFIFO_SIZE)>>dbe_mm.AXIS_TO_AXIMM_CMD_CONTROL_LGFIFO_SIZE_OFFSET)
         abort_in_progress = ((cmd_reg[0] & dbe_mm.AXIS_TO_AXIMM_CMD_CONTROL_ABORT_IN_PROGRESS)>>dbe_mm.AXIS_TO_AXIMM_CMD_CONTROL_ABORT_IN_PROGRESS_OFFSET)
@@ -234,10 +238,11 @@ class dbe_intf_class:
         r_compl = ((cmd_reg[0] & dbe_mm.AXIS_TO_AXIMM_CMD_CONTROL_R_COMPLETE)>>dbe_mm.AXIS_TO_AXIMM_CMD_CONTROL_R_COMPLETE_OFFSET)
         r_err = ((cmd_reg[0] & dbe_mm.AXIS_TO_AXIMM_CMD_CONTROL_R_ERR)>>dbe_mm.AXIS_TO_AXIMM_CMD_CONTROL_R_ERR_OFFSET)
         r_busy = ((cmd_reg[0] & dbe_mm.AXIS_TO_AXIMM_CMD_CONTROL_R_BUSY)>>dbe_mm.AXIS_TO_AXIMM_CMD_CONTROL_R_BUSY_OFFSET)
-        print(f'checkAXIS_MM_status: fifo_size={fifo_size} abort_in_progress={abort_in_progress} fifo_overflow={fifo_overflow} slave_error={slave_error}')
-        print(f'checkAXIS_MM_status: decode_error={decode_error} tlast_syncd_n={tlast_syncd_n} r_incr_n={r_incr_n} r_cont={r_cont}')
-        print(f'checkAXIS_MM_status: r_compl={r_compl} r_err={r_err} r_busy={r_busy}')
-
+        if debug==1:
+            print(f'checkAXIS_MM_status: fifo_size={fifo_size} abort_in_progress={abort_in_progress} fifo_overflow={fifo_overflow} slave_error={slave_error}')
+            print(f'checkAXIS_MM_status: decode_error={decode_error} tlast_syncd_n={tlast_syncd_n} r_incr_n={r_incr_n} r_cont={r_cont}')
+            print(f'checkAXIS_MM_status: r_compl={r_compl} r_err={r_err} r_busy={r_busy}')
+        return r_busy
 
     def release_resets(self):
         # some blocks have their own reset which we probably should release
@@ -567,6 +572,37 @@ class dbe_intf_class:
         tcycles_elapsed = tend-tstart
         tcycles_per_second = float(tcycles_elapsed)/sleeptime_in_seconds/1000000
         print(f"DDRBCountStart = 0x{start_status[6]:0>8X}\nDDRBCountEnd   = 0x{end_status[6]:0>8X}\nTcycles_elapsed = {tcycles_elapsed}\nEstimated DDRB Clock Frequency = {tcycles_per_second} Expected: 333.33M") 
+    
+    def setsignal_source_freq_amp(self,ipaddress,freq,amp):
+        port = "5024" #might be 5025?
+        self.amplitude=amp
+        # Define an instrument
+        # Commands here are based on the Keysign E8267, but these may work on other instruments too.
+        inst = scpi.Instrument(read_termination='\n', write_termination='\n', timeout=5000)
+        inst.rid=f"TCPIP::{ipaddress}::{port}::SOCKET" # define IP PORT
+        inst.connect()
+        print(inst.query("SYSTem:IDN?"))
+        inst.unit.power('DBM')
+        inst.output.STATE('0')
+        inst.source.freq.cw(f'{freq}MHZ')
+        inst.output.modulation('0')
+        inst.power(f'{amp}DBM')
+        inst.output.STATE('1')
+
+
+    def iqcalibrate(self,ipaddress,fstart,fend,fstep):
+        print(f"iqcalibrate: Starting I/Q Calibration using SCPI device at {ipaddress} from {fstart} MHz to {fend} MHz taking samples every {fstep} MHz")
+        for cur_freq in np.arange(fstart,fend,fstep):
+            print(f"iqcalibrate: Capturing Data at {cur_freq}MHz")
+            # reconfigure the signal source
+            self.setsignal_source_freq_amp(ipaddress,cur_freq,self.amplitude)
+            # Start the Data collect (this assumes that jesd is already enabled)
+            self.start_AXIS_MM_capture(0,2^24)
+            time.sleep(2)
+            assert self.checkAXIS_MM_status(0,0)==0
+            self.read_file_ddr(0,2^24,f'cal_data_{cur_freq}MHz_{self.amplitude}dbm.bin')
+            time.sleep(2)
+            print(f"iqcalibrate: Data Capture at {cur_freq}MHz Complete")
 
 if __name__=="__main__":
     #print('Running Main')
@@ -584,6 +620,8 @@ if __name__=="__main__":
     #start_input_proc(self,input_mapping,sysrefdelay,bitrev):
     parser.add_argument("-e", "--InputProcess", nargs=3, help = "Start the Input Processor <input_mapping> <sysrefdelay> <bitrev> ")
     parser.add_argument("-f", "--InputStatus", action='store_true', help = "Check Status of Input Processor")
+    parser.add_argument("-t", "--EnableTone", nargs=3, help = "Enable Tone on Signal Source <ipaddress> <freq> [MHz] <amp> [dBM]")
+    parser.add_argument("-z", "--Calibrate",nargs=4, help = "Runs a I/Q calibration <ipaddress> <startfreq> [MHz] <endfreq> [MHz] <fstep> [MHz]"))
     #parser.add_argument("-s", "--Status_JesdB", type=int, choices=range(2), help = "Print JESD Status for port B")
 
     dbe=dbe_intf_class(0xF9100000,2)
@@ -621,6 +659,12 @@ if __name__=="__main__":
         valid_arg=True
     if args.InputStatus:
         dbe.check_dbe_input_process()
+        valid_arg=True
+    if args.EnableTone:
+        dbe.setsignal_source_freq_amp(args.EnableTone[0],float(args.EnableTone[1]),float(args.EnableTone[2]))
+        valid_arg=True
+    if args.Calibrate:
+        dbe.iqcalibrate(args.InputProcess[0],float(args.InputProcess[1]),float(args.InputProcess[2]),float(args.InputProcess[3]))
         valid_arg=True
     if valid_arg==False:
         parser.print_help(sys.stderr)

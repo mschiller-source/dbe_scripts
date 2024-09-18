@@ -8,6 +8,7 @@ source ~/pyvenv/bin/activate
 echo Installing pip
 python -m ensurepip --upgrade
 pip install --upgrade pip
+pip install easy-scpi
 #echo Install pydevmem
 #cd pydevmem
 #pip install .
