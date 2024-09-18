@@ -199,7 +199,46 @@ class dbe_intf_class:
                 f.write(data)
         t1 = time.time()
         print(f"read_file_ddr: Read of DDR {ram_to_test} to {filename} complete in {t1-t0} seconds!")
-                           
+
+    def start_AXIS_MM_capture(self,ram_to_enable,bytes_to_capture):
+        if ram_to_enable==0:
+            baseaddr = dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_AXIS_MM_I
+        else:
+            baseaddr = dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_AXIS_MM_Q
+        temp=0
+        if bytes_to_capture>=2**32:
+            raise AssertionError
+        self.write_reg32(baseaddr+dbe_mm.ADDR_AXIS_TO_AXIMM_CMD_ADDR,[0,0])
+        self.write_reg32(baseaddr+dbe_mm.ADDR_AXIS_TO_AXIMM_CMD_LEN,[bytes_to_capture,0])
+        cmd_flags = dbe_mm.AXIS_TO_AXIMM_CMD_CONTROL_R_BUSY
+        self.write_reg32(baseaddr+dbe_mm.ADDR_AXIS_TO_AXIMM_CMD_CONTROL,[cmd_flags])
+        print(f'start_AXIS_MM_capture: Capture Started on Ram {ram_to_enable}')
+    def checkAXIS_MM_status(self,ram_to_check):
+        if ram_to_check==0:
+            baseaddr = dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_AXIS_MM_I
+        else:
+            baseaddr = dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_AXIS_MM_Q
+        temp=self.read_reg32(baseaddr+dbe_mm.ADDR_AXIS_TO_AXIMM_CMD_ADDR,2)
+        print(f'checkAXIS_MM_status: Cur Address 0x{temp[1]:0>8X}{temp[0]:0>8X}')
+        temp=self.read_reg32(baseaddr+dbe_mm.ADDR_AXIS_TO_AXIMM_CMD_LEN,2)
+        print(f'checkAXIS_MM_status: Total Bytes to Write 0x{temp[1]:0>8X}{temp[0]:0>8X}')
+        cmd_reg = self.read_reg32(baseaddr+dbe_mm.ADDR_AXIS_TO_AXIMM_CMD_CONTROL,1)
+        fifo_size = ((cmd_reg[0] & dbe_mm.AXIS_TO_AXIMM_CMD_CONTROL_LGFIFO_SIZE)>>dbe_mm.AXIS_TO_AXIMM_CMD_CONTROL_LGFIFO_SIZE_OFFSET)
+        abort_in_progress = ((cmd_reg[0] & dbe_mm.AXIS_TO_AXIMM_CMD_CONTROL_ABORT_IN_PROGRESS)>>dbe_mm.AXIS_TO_AXIMM_CMD_CONTROL_ABORT_IN_PROGRESS_OFFSET)
+        fifo_overflow = ((cmd_reg[0] & dbe_mm.AXIS_TO_AXIMM_CMD_CONTROL_OVERFLOW_ERROR)>>dbe_mm.AXIS_TO_AXIMM_CMD_CONTROL_OVERFLOW_ERROR_OFFSET)
+        slave_error = ((cmd_reg[0] & dbe_mm.AXIS_TO_AXIMM_CMD_CONTROL_SLAVE_ERROR)>>dbe_mm.AXIS_TO_AXIMM_CMD_CONTROL_SLAVE_ERROR_OFFSET)
+        decode_error = ((cmd_reg[0] & dbe_mm.AXIS_TO_AXIMM_CMD_CONTROL_DECODE_ERROR)>>dbe_mm.AXIS_TO_AXIMM_CMD_CONTROL_DECODE_ERROR_OFFSET)
+        tlast_syncd_n = ((cmd_reg[0] & dbe_mm.AXIS_TO_AXIMM_CMD_CONTROL_TLAST_SYNCD_N)>>dbe_mm.AXIS_TO_AXIMM_CMD_CONTROL_TLAST_SYNCD_N_OFFSET)
+        r_incr_n = ((cmd_reg[0] & dbe_mm.AXIS_TO_AXIMM_CMD_CONTROL_R_INCREMENT_N)>>dbe_mm.AXIS_TO_AXIMM_CMD_CONTROL_R_INCREMENT_N_OFFSET)
+        r_cont = ((cmd_reg[0] & dbe_mm.AXIS_TO_AXIMM_CMD_CONTROL_R_CONTINUOUS)>>dbe_mm.AXIS_TO_AXIMM_CMD_CONTROL_R_CONTINUOUS_OFFSET)
+        r_compl = ((cmd_reg[0] & dbe_mm.AXIS_TO_AXIMM_CMD_CONTROL_R_COMPLETE)>>dbe_mm.AXIS_TO_AXIMM_CMD_CONTROL_R_COMPLETE_OFFSET)
+        r_err = ((cmd_reg[0] & dbe_mm.AXIS_TO_AXIMM_CMD_CONTROL_R_ERR)>>dbe_mm.AXIS_TO_AXIMM_CMD_CONTROL_R_ERR_OFFSET)
+        r_busy = ((cmd_reg[0] & dbe_mm.AXIS_TO_AXIMM_CMD_CONTROL_R_BUSY)>>dbe_mm.AXIS_TO_AXIMM_CMD_CONTROL_R_BUSY_OFFSET)
+        print(f'checkAXIS_MM_status: fifo_size={fifo_size} abort_in_progress={abort_in_progress} fifo_overflow={fifo_overflow} slave_error={slave_error}')
+        print(f'checkAXIS_MM_status: decode_error={decode_error} tlast_syncd_n={tlast_syncd_n} r_incr_n={r_incr_n} r_cont={r_cont}')
+        print(f'checkAXIS_MM_status: r_compl={r_compl} r_err={r_err} r_busy={r_busy}')
+
+
     def release_resets(self):
         # some blocks have their own reset which we probably should release
         print(f"Releasing DC Resets")
@@ -451,7 +490,7 @@ class dbe_intf_class:
         #print(type(vrom))
         #print(type(vrom[0]))
 
-
+    
 
     def estimate_clock_frequency(self,sleeptime_in_seconds):
         print(f"Estimated Clock Frequency over {sleeptime_in_seconds} seconds")
