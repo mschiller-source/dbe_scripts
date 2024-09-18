@@ -621,7 +621,7 @@ if __name__=="__main__":
     parser.add_argument("-e", "--InputProcess", nargs=3, help = "Start the Input Processor <input_mapping> <sysrefdelay> <bitrev> ")
     parser.add_argument("-f", "--InputStatus", action='store_true', help = "Check Status of Input Processor")
     parser.add_argument("-t", "--EnableTone", nargs=3, help = "Enable Tone on Signal Source <ipaddress> <freq> [MHz] <amp> [dBM]")
-    parser.add_argument("-z", "--Calibrate",nargs=4, help = "Runs a I/Q calibration <ipaddress> <startfreq> [MHz] <endfreq> [MHz] <fstep> [MHz]"))
+    parser.add_argument("-z", "--Calibrate",nargs=4, help = "Runs a I/Q calibration <ipaddress> <startfreq> [MHz] <endfreq> [MHz] <fstep> [MHz]")
     #parser.add_argument("-s", "--Status_JesdB", type=int, choices=range(2), help = "Print JESD Status for port B")
 
     dbe=dbe_intf_class(0xF9100000,2)
