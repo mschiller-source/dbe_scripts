@@ -203,7 +203,7 @@ class dbe_intf_class:
         t1 = time.time()
         print(f"read_file_ddr: Read of DDR {ram_to_test} to {filename} complete in {t1-t0} seconds!")
 
-    def start_AXIS_MM_capture(self,ram_to_enable,bytes_to_capture):
+    def start_AXIS_MM_capture(self,ram_to_enable,bytes_to_capture,address):
         if ram_to_enable==0:
             baseaddr = dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_AXIS_MM_I
         else:
@@ -211,7 +211,7 @@ class dbe_intf_class:
         temp=0
         if bytes_to_capture>=2**32:
             raise AssertionError
-        self.write_reg32(baseaddr+dbe_mm.ADDR_AXIS_TO_AXIMM_CMD_ADDR,[0,0])
+        self.write_reg32(baseaddr+dbe_mm.ADDR_AXIS_TO_AXIMM_CMD_ADDR,[address,0])
         self.write_reg32(baseaddr+dbe_mm.ADDR_AXIS_TO_AXIMM_CMD_LEN,[bytes_to_capture,0])
         cmd_flags = dbe_mm.AXIS_TO_AXIMM_CMD_CONTROL_R_BUSY
         self.write_reg32(baseaddr+dbe_mm.ADDR_AXIS_TO_AXIMM_CMD_CONTROL,[cmd_flags])
@@ -600,17 +600,24 @@ class dbe_intf_class:
             print('iqcalibrate: Signal Source Configured')
             time.sleep(2)
             print('iqcalibrate: Starting Memory capture')
-            self.start_AXIS_MM_capture(0,2**22)
+            self.start_AXIS_MM_capture(0,2**22,0)
             time.sleep(2)
             assert self.checkAXIS_MM_status(0,0)==0
             self.read_file_ddr(0,2**22,f'cal_data_{cur_freq}MHz_{self.amplitude}dbm.bin')
             time.sleep(2)
             print(f"iqcalibrate: Data Capture at {cur_freq}MHz Complete")
-    def record_adc(self,filename,bytes):
-        self.start_AXIS_MM_capture(0,bytes)
-        time.sleep(3)
-        self.read_file_ddr(0,bytes,filename)
-    
+    def record_adc(self,bytes,init_address):
+        if init_address==1:
+            address = 0
+        else:
+            #trust that we've called this before and read back the values from the block so this capture will be after the previous capture
+            baseaddr = dbe_mm.ADDR_DBE_PROTO_TOP_DATACOLLECTOR+dbe_mm.ADDR_AXIMM_DATACOLLECTOR_DDR_AXIS_MM_I
+            address_tmp = self.read_reg32(baseaddr+dbe_mm.ADDR_AXIS_TO_AXIMM_CMD_ADDR,2)
+            address = address_tmp[0]
+            len_tmp = self.read_reg32(baseaddr+dbe_mm.ADDR_AXIS_TO_AXIMM_CMD_LEN,2)
+            address = address + len_tmp[0]
+        self.start_AXIS_MM_capture(0,bytes,address)
+
 
 if __name__=="__main__":
     #print('Running Main')
@@ -630,7 +637,7 @@ if __name__=="__main__":
     parser.add_argument("-f", "--InputStatus", action='store_true', help = "Check Status of Input Processor")
     parser.add_argument("-t", "--EnableTone", nargs=3, help = "Enable Tone on Signal Source <ipaddress> <freq> [MHz] <amp> [dBM]")
     parser.add_argument("-z", "--Calibrate",nargs=4, help = "Runs a I/Q calibration <ipaddress> <startfreq> [MHz] <endfreq> [MHz] <fstep> [MHz]")
-    parser.add_argument("-q", "--Record", nargs=2, help = "Records ADC data to file <filename> <length_in_bytes>")
+    parser.add_argument("-q", "--Record", nargs=2, help = "Records ADC data to memory <length_in_bytes> <init_address>")
     #parser.add_argument("-s", "--Status_JesdB", type=int, choices=range(2), help = "Print JESD Status for port B")
 
     dbe=dbe_intf_class(0xF9100000,2)
@@ -676,7 +683,7 @@ if __name__=="__main__":
         dbe.iqcalibrate(args.Calibrate[0],float(args.Calibrate[1]),float(args.Calibrate[2]),float(args.Calibrate[3]))
         valid_arg=True
     if args.Record:
-        dbe.record_adc(args.Record[0],int(args.Record[1]))
+        dbe.record_adc(int(args.Record[1]),int(args.Record[2]))
         valid_arg=True
     if valid_arg==False:
         parser.print_help(sys.stderr)
