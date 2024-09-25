@@ -616,6 +616,7 @@ class dbe_intf_class:
             address = address_tmp[0]
             len_tmp = self.read_reg32(baseaddr+dbe_mm.ADDR_AXIS_TO_AXIMM_CMD_LEN,2)
             address = address + len_tmp[0]
+        print(f"record_adc: Recording {bytes} to address 0x{address:0>8X}")
         self.start_AXIS_MM_capture(0,bytes,address)
 
 
