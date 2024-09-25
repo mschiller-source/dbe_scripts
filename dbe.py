@@ -684,7 +684,7 @@ if __name__=="__main__":
         dbe.iqcalibrate(args.Calibrate[0],float(args.Calibrate[1]),float(args.Calibrate[2]),float(args.Calibrate[3]))
         valid_arg=True
     if args.Record:
-        dbe.record_adc(int(args.Record[1]),int(args.Record[2]))
+        dbe.record_adc(int(args.Record[0]),int(args.Record[1]))
         valid_arg=True
     if valid_arg==False:
         parser.print_help(sys.stderr)
