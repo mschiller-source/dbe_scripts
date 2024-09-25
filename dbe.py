@@ -606,6 +606,11 @@ class dbe_intf_class:
             self.read_file_ddr(0,2**22,f'cal_data_{cur_freq}MHz_{self.amplitude}dbm.bin')
             time.sleep(2)
             print(f"iqcalibrate: Data Capture at {cur_freq}MHz Complete")
+    def record_adc(self,filename,bytes):
+        self.start_AXIS_MM_capture(0,bytes)
+        time.sleep(3)
+        self.read_file_ddr(0,bytes,filename)
+    
 
 if __name__=="__main__":
     #print('Running Main')
@@ -625,6 +630,7 @@ if __name__=="__main__":
     parser.add_argument("-f", "--InputStatus", action='store_true', help = "Check Status of Input Processor")
     parser.add_argument("-t", "--EnableTone", nargs=3, help = "Enable Tone on Signal Source <ipaddress> <freq> [MHz] <amp> [dBM]")
     parser.add_argument("-z", "--Calibrate",nargs=4, help = "Runs a I/Q calibration <ipaddress> <startfreq> [MHz] <endfreq> [MHz] <fstep> [MHz]")
+    parser.add_argument("-q", "--Record", nargs=2, help = "Records ADC data to file <filename> <length_in_bytes>")
     #parser.add_argument("-s", "--Status_JesdB", type=int, choices=range(2), help = "Print JESD Status for port B")
 
     dbe=dbe_intf_class(0xF9100000,2)
@@ -668,6 +674,9 @@ if __name__=="__main__":
         valid_arg=True
     if args.Calibrate:
         dbe.iqcalibrate(args.Calibrate[0],float(args.Calibrate[1]),float(args.Calibrate[2]),float(args.Calibrate[3]))
+        valid_arg=True
+    if args.Record:
+        dbe.record_adc(args.Record[0],int(args.Record[1]))
         valid_arg=True
     if valid_arg==False:
         parser.print_help(sys.stderr)
