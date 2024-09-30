@@ -362,14 +362,6 @@ class dbe_intf_class:
             raise AssertionError
         dtemp = fpga_chan_num
         if channel_change:
-            timenow=time.time()
-            tfrac = timenow - int(timenow)
-            if tfrac<0.5:
-                print('send_start_input_proc: Must set time past 0.5second past the second')
-                raise AssertionError
-            if tfrac>0.7:
-                print('Must set time before 0.7seconds past the second')
-                raise AssertionError
             dtemp = dtemp + 2**dbe_mm.JESD_INPUT_PROCESSOR_WITH_AXIMM_STARTCHANNEL_REG_CHANNEL_CHANGING_FLAG_OFFSET
         if pps_sync:
             dtemp = dtemp + 2**dbe_mm.JESD_INPUT_PROCESSOR_WITH_AXIMM_STARTCHANNEL_REG_PPS_SYNC_REQ_OFFSET
