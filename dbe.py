@@ -261,12 +261,12 @@ class dbe_intf_class:
         print(f"Clock Count Resets")
         self.release_axi_reset(dbe_mm.ADDR_DBE_PROTO_TOP_CLOCKCHECK+dbe_mm.ADDR_CLOCK_CHECKER_CLKCNTRESET)    
 
-    def enable_jesd(self,baseaddr,sysrefdelay,bitrev):
+    def enable_jesd(self,baseaddr,sysrefdelay,bitrev,delaydata):
         print(f"Disabling JESD at 0x{baseaddr:0>8X}")
         data_to_write = [sysrefdelay]
         # Initially ensure that jesd is disabled.
         self.write_reg32(baseaddr+dbe_mm.ADDR_JESD_TI_JMODE30_JESDCONTROL,data_to_write)
-        data_to_write = [sysrefdelay + 2**31 + bitrev*2**28]
+        data_to_write = [sysrefdelay + (2**31) + bitrev*(2**28) + delaydata*(2**27)]
         print(f"Enabling JESD at 0x{baseaddr:0>8X} with 0x{data_to_write[0]:0>8X}")
         # Enable JESD with the asked for Sysref Delay
         self.write_reg32(baseaddr+dbe_mm.ADDR_JESD_TI_JMODE30_JESDCONTROL,data_to_write)
@@ -362,6 +362,14 @@ class dbe_intf_class:
             raise AssertionError
         dtemp = fpga_chan_num
         if channel_change:
+            timenow=time.time()
+            tfrac = timenow - int(timenow)
+            if tfrac<0.5:
+                print('send_start_input_proc: Must set time past 0.5second past the second')
+                raise AssertionError
+            if tfrac>0.7:
+                print('Must set time before 0.7seconds past the second')
+                raise AssertionError
             dtemp = dtemp + 2**dbe_mm.JESD_INPUT_PROCESSOR_WITH_AXIMM_STARTCHANNEL_REG_CHANNEL_CHANGING_FLAG_OFFSET
         if pps_sync:
             dtemp = dtemp + 2**dbe_mm.JESD_INPUT_PROCESSOR_WITH_AXIMM_STARTCHANNEL_REG_PPS_SYNC_REQ_OFFSET
@@ -402,8 +410,8 @@ class dbe_intf_class:
             self.send_start_input_proc_cmd(input_proc_idx,input_proc_idx,True,False,0)
         
         # Here we enable the JESD blocks
-        self.enable_jesd(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30A,sysrefdelay,bitrev)
-        self.enable_jesd(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30B,sysrefdelay,bitrev)
+        self.enable_jesd(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30A,sysrefdelay,bitrev,0)
+        self.enable_jesd(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30B,sysrefdelay,bitrev,0)
 
         # Now we wait for 0.5seconds
         self.waituntiltime(0.5)
@@ -619,7 +627,63 @@ class dbe_intf_class:
         print(f"record_adc: Recording {bytes} to address 0x{address:0>8X}")
         self.start_AXIS_MM_capture(0,bytes,address)
 
+    def channel_change(self,delay_jesd0,delay_jesd1):
+        # As per the recipe described in the JESD_input_processor vhd source code, the first step
+        # is to set the channel change flags
+        print(f"JESD Status prior to channel change")
+        self.check_jesd_status(self,dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30A,0)
+        self.check_jesd_status(self,dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30B,0)
+        print(f"Input Processor status prior to channel change")
+        self.check_input_processor(0)
+        self.check_input_processor(1)
 
+        print(f"Starting Channel Change")
+        self.waituntiltime(0.5)
+        for input_proc_idx in range(self.num_input_processors):
+            if delay_jesd0>0 or delay_jesd1>0:
+                delay_offset=16     
+            self.send_start_input_proc_cmd(input_proc_idx,input_proc_idx+delay_offset,True,False,0)
+
+        # we don't actually have an external channel mux so at this point we tell both JESD ports to change the delay
+        self.enable_jesd(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30A,0,0,delay_jesd0)
+        self.enable_jesd(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30B,0,0,delay_jesd1)
+        print(f"Channel Delay updated looking for jesdlock")
+        for jesd_unit in range(2):
+            lanelock = 0
+            framelock = 0
+            if jesd_unit==0:
+                base_address = dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30A
+            else:
+                base_address = dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30B
+            while lane_lock!=255 or frame_lock!=255:
+                print(f"Checking Current JESD Status for JESD addr 0x{dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30A:0>8X}")
+                jesd_status_reg=self.read_reg32(base_address+dbe_mm.ADDR_JESD_TI_JMODE30_JESDCONTROL,8)
+                lane_lock = jesd_status_reg[1]
+                frame_lock = jesd_status_reg[2]
+                print(f"LaneLock = 0x{jesd_status_reg[1]:0>8X}")
+                print(f"FrameLock = 0x{jesd_status_reg[2]:0>8X}")
+                print(f"JESD Status prior to channel change")
+        # Check JESD Status again
+        print(f'Verifing JESD Status, with error clear')
+        self.check_jesd_status(self,dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30A,1)
+        self.check_jesd_status(self,dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30B,1)
+        print(f'Verifing JESD Status, after error clear')
+        self.check_jesd_status(self,dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30A,0)
+        self.check_jesd_status(self,dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30B,0)
+
+        # Clear the channel change flags
+        for input_proc_idx in range(self.num_input_processors):
+            if delay_jesd0>0 or delay_jesd1>0:
+                delay_offset=16     
+            self.send_start_input_proc_cmd(input_proc_idx,input_proc_idx+delay_offset,False,False,0)
+
+        # Check the Input Processor again
+        print(f'Final Input Processor Status check after channel Change')
+        self.check_input_processor(0)
+        self.check_input_processor(1)        
+
+
+            
 if __name__=="__main__":
     #print('Running Main')
     parser = argparse.ArgumentParser()
@@ -639,6 +703,7 @@ if __name__=="__main__":
     parser.add_argument("-t", "--EnableTone", nargs=3, help = "Enable Tone on Signal Source <ipaddress> <freq> [MHz] <amp> [dBM]")
     parser.add_argument("-z", "--Calibrate",nargs=4, help = "Runs a I/Q calibration <ipaddress> <startfreq> [MHz] <endfreq> [MHz] <fstep> [MHz]")
     parser.add_argument("-q", "--Record", nargs=2, help = "Records ADC data to memory <length_in_bytes> <init_address>")
+    parser.add_argument('-a', "--chanchange", nargs=2, help = "Channel Change <delay_jesd0> <delay_jesd1>")
     #parser.add_argument("-s", "--Status_JesdB", type=int, choices=range(2), help = "Print JESD Status for port B")
 
     dbe=dbe_intf_class(0xF9100000,2)
@@ -655,9 +720,9 @@ if __name__=="__main__":
         valid_arg=True
     if args.Enable_Jesd != None:
         if int(args.Enable_Jesd[0])==0:
-            dbe.enable_jesd(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30A,int(args.Enable_Jesd[2]),int(args.Enable_Jesd[1]))
+            dbe.enable_jesd(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30A,int(args.Enable_Jesd[2]),int(args.Enable_Jesd[1]),0)
         else:
-            dbe.enable_jesd(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30B,int(args.Enable_Jesd[2]),int(args.Enable_Jesd[1]))
+            dbe.enable_jesd(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30B,int(args.Enable_Jesd[2]),int(args.Enable_Jesd[1]),0)
         valid_arg=True
     if args.Status_Jesd != None:
         if int(args.Status_Jesd[0])==0:
@@ -686,6 +751,8 @@ if __name__=="__main__":
     if args.Record:
         dbe.record_adc(int(args.Record[0]),int(args.Record[1]))
         valid_arg=True
+    if args.chanchange:
+        dbe.channel_change(int(args,chanchange[0]),int(args,chanchange[1]))
     if valid_arg==False:
         parser.print_help(sys.stderr)
                   
