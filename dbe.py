@@ -357,10 +357,12 @@ class dbe_intf_class:
             self.write_reg32(a_to_write_aximm+dbe_mm.ADDR_JESD_INPUT_PROCESSOR_WITH_AXIMM_SYNC_SAMPLE_COUNT,[d_to_write_aximm])
 
 
-    def send_start_input_proc_cmd(self,input_proc_num:int,fpga_chan_num:int,channel_change:bool,pps_sync:bool,delay_mux:int):
+    def send_start_input_proc_cmd(self,EnableBlock,input_proc_num:int,fpga_chan_num:int,channel_change:bool,pps_sync:bool,delay_mux:int):
         if fpga_chan_num>=(2**dbe_mm.JESD_INPUT_PROCESSOR_WITH_AXIMM_STARTCHANNEL_REG_FPGA_CHANNEL_NUM_WIDTH):
             raise AssertionError
         dtemp = fpga_chan_num
+        if EnableBlock:
+            dtemp = dtemp + 32768
         if channel_change:
             dtemp = dtemp + 2**dbe_mm.JESD_INPUT_PROCESSOR_WITH_AXIMM_STARTCHANNEL_REG_CHANNEL_CHANGING_FLAG_OFFSET
         if pps_sync:
@@ -399,7 +401,7 @@ class dbe_intf_class:
         self.waituntiltime(0.1)
         
         for input_proc_idx in range(self.num_input_processors):
-            self.send_start_input_proc_cmd(input_proc_idx,input_proc_idx,True,False,0)
+            self.send_start_input_proc_cmd(False,input_proc_idx,input_proc_idx,True,False,0)
         
         # Here we enable the JESD blocks
         self.enable_jesd(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30A,sysrefdelay,bitrev,0)
@@ -408,7 +410,7 @@ class dbe_intf_class:
         # Now we wait for 0.5seconds
         self.waituntiltime(0.5)
         for input_proc_idx in range(self.num_input_processors):
-            self.send_start_input_proc_cmd(input_proc_idx,input_proc_idx,False,True,0)        
+            self.send_start_input_proc_cmd(True,input_proc_idx,input_proc_idx,False,True,0)        
     
     def check_input_processor(self,input_proc_idx:int):
         a_to_write_aximm = dbe_mm.ADDR_DBE_PROTO_TOP_DBE_INPUT_PROCESSOR+dbe_mm.ADDR_DBE_INPUT_PROCESSOR_JESD_INPUT_CHANNELS_0_JESD_INPUT_PROCESSOR+(dbe_mm.ADDR_DBE_INPUT_PROCESSOR_JESD_INPUT_CHANNELS_1_JESD_INPUT_PROCESSOR- dbe_mm.ADDR_DBE_INPUT_PROCESSOR_JESD_INPUT_CHANNELS_0_JESD_INPUT_PROCESSOR)*input_proc_idx
@@ -634,7 +636,7 @@ class dbe_intf_class:
         for input_proc_idx in range(self.num_input_processors):
             if delay_jesd0>0 or delay_jesd1>0:
                 delay_offset=16     
-            self.send_start_input_proc_cmd(input_proc_idx,input_proc_idx+delay_offset,True,False,0)
+            self.send_start_input_proc_cmd(True,input_proc_idx,input_proc_idx+delay_offset,True,False,0)
 
         # we don't actually have an external channel mux so at this point we tell both JESD ports to change the delay
         self.enable_jesd(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30A,0,0,delay_jesd0)
@@ -667,7 +669,7 @@ class dbe_intf_class:
         for input_proc_idx in range(self.num_input_processors):
             if delay_jesd0>0 or delay_jesd1>0:
                 delay_offset=16     
-            self.send_start_input_proc_cmd(input_proc_idx,input_proc_idx+delay_offset,False,False,0)
+            self.send_start_input_proc_cmd(True,input_proc_idx,input_proc_idx+delay_offset,False,False,0)
 
         # Check the Input Processor again
         print(f'Final Input Processor Status check after channel Change')
