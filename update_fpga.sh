@@ -29,6 +29,7 @@ cd /home/root/kernel_upgrades/$branch_tag
 rm -f kernel.itb
 rm -f dbe_proto_top_consts.py
 rm -f metadata.txt
+rm -f ghrd_agib027r31b1e1vb.core.rbf
 gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path Top/dbe_intel_demo/metadata.txt --job DBE_Linux_build >metadata.txt
 gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path gsrd_dk_si_agi027fc/gsrd_socfpga/agilex7_dk_si_agi027fc-gsrd-images/kernel.itb --job DBE_Linux_build >kernel.itb
 gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path siriushdl/sirius_python/dbe_proto_top_consts.py --job DBE_Linux_build >dbe_proto_top_consts.py
@@ -51,9 +52,9 @@ then
     echo copying Kernel to FAT partition
     cp -f kernel.itb /mnt
 
-    mv -f /mnt/ghrd.core.rbf /mnt/ghrd.core.rbf.last
+    mv -f /boot/ghrd.core.rbf /boot/ghrd.core.rbf.last
     
-    cp -f ghrd_agib027r31b1e1vb.core.rbf /mnt/ghrd.core.rbf
+    cp -f ghrd_agib027r31b1e1vb.core.rbf /boot/ghrd.core.rbf
 
     echo Installing consts for "dbe.py" script
     cp -f dbe_proto_top_consts.py $script_dir/dbe_proto_top_consts.py
