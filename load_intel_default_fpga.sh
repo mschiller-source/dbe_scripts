@@ -51,10 +51,11 @@ then
     mv -f /mnt/kernel.itb /mnt/kernellast.itb
     echo copying Kernel to FAT partition
     cp -f kernel.itb /mnt
-
+    cp -f kernel.itb /mnt/kernel.itb.intel
     mv -f /boot/ghrd.core.rbf /boot/ghrd.core.rbf.last
     
     cp -f ghrd_agib027r31b1e1vb.core.rbf /boot/ghrd.core.rbf
+    cp -f ghrd_agib027r31b1e1vb.core.rbf /boot/ghrd.core.rbf.intel
 
     echo Installing consts for "dbe.py" script
     cp -f dbe_proto_top_consts.py $script_dir/dbe_proto_top_consts.py
