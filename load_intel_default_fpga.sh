@@ -30,10 +30,10 @@ rm -f kernel.itb
 rm -f dbe_proto_top_consts.py
 rm -f metadata.txt
 rm -f ghrd_agib027r31b1e1vb.core.rbf
-gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path Top/dbe_intel_demo/metadata.txt --job INTEL_REF_FPGA_build >metadata.txt
-gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path gsrd_dk_si_agi027fc/gsrd_socfpga/agilex7_dk_si_agi027fc-gsrd-images/kernel.itb --job INTEL_REF_FPGA_build >kernel.itb
-gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path siriushdl/sirius_python/dbe_proto_top_consts.py --job INTEL_REF_FPGA_build >dbe_proto_top_consts.py
-gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path ghrd_agib027r31b1e1vb.core.rbf --job INTEL_REF_FPGA_build >ghrd_agib027r31b1e1vb.core.rbf 
+gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path Top/dbe_intel_demo/metadata.txt --job INTEL_Linux_build >metadata.txt
+gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path gsrd_dk_si_agi027fc/gsrd_socfpga/agilex7_dk_si_agi027fc-gsrd-images/kernel.itb --job INTEL_Linux_build >kernel.itb
+gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path siriushdl/sirius_python/dbe_proto_top_consts.py --job INTEL_Linux_build >dbe_proto_top_consts.py
+gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path ghrd_agib027r31b1e1vb.core.rbf --job INTEL_Linux_build >ghrd_agib027r31b1e1vb.core.rbf 
 
 echo About to Install this version
 echo -------------------------------------------------------------------

@@ -12,8 +12,8 @@ echo Using $branch artifacts
 projnum=1384  # Project number of the ngvla-dbe project
 SCRIPT_DIR=`pwd`
 cd /tmp
-gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path Top/dbe_intel_demo/metadata.txt --job INTEL_REF_FPGA_build >metadata.txt
-gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path gsrd_dk_si_agi027fc/ghrd_agib027r31b1e1vb.hps.jic --job INTEL_REF_FPGA_build >/tmp/ghrd_agib027r31b1e1vb.hps.jic
+gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path Top/dbe_intel_demo/metadata.txt --job INTEL_Linux_build >metadata.txt
+gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path gsrd_dk_si_agi027fc/ghrd_agib027r31b1e1vb.hps.jic --job INTEL_Linux_build >/tmp/ghrd_agib027r31b1e1vb.hps.jic
 
 
 echo About to program this FPGA into QSPI
