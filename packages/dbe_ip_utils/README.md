@@ -1,0 +1,165 @@
+# dbe_ip_utils
+
+An extensible Python framework for interacting with FPGAs.
+
+Perfect for:
+- Initial feature bring-up (i.e. prior to driver support from the product's software stack)
+- Debugging
+- Creating on-target test scenarios that would otherwise be difficult to encounter during normal operations
+
+## Installing
+
+To use this package:
+
+```
+git clone https://gitlab.nrao.edu/ngvlabackend/dbe_scripts.git 
+cd dbe_scripts/packages/dbe_ip_utils/
+pip install -e .
+```
+
+Within the dbe_ip_utils package structure, there is a package which is *not* tracked as a part of the Git repo. 
+The src/dbe_ip_utils/dbe_mmap/ package must be populated with the necessary .py files produced by cheby.
+See the [dbe_mmap README](./src/dbe_ip_utils/dbe_mmap/README.md) for more details.
+
+## Getting started
+
+This framework provides classes that partition the responsibilities of modeling FPGAs and providing access to them.
+
+1. The abstract `Session` class provides a template for interacting with the target FPGA hardware. 
+Concrete derived classes must implement read(...) and write(...) functions that execute register access to the target FPGA somehow. 
+The means through which the conrete derived classes achieve register access to the target FPGA hardware is abstracted from higher layers.
+
+2. The abstract `Accessor` class provides a template for defining further customization that may be required by some classes derived from the the `Session` class. 
+For example, the `NativeSession` must know what executable or shell command to execute as a subprocess to access register contents on the target FPGA's host hardware. 
+Other sessions, can provide stand-alone access to FPGA registers without an `Accessor` class. 
+For example, the `MMapSession` may use */dev/mem* or */sys/bus/pci/devices/...* to provide direct memory access to the FPGA via `os.open(...)`.
+
+3. The abstract `Core` class provides a template for partitioning the target FPGA's facilities into manageable chunks of code. 
+Generally, anything with its own register map/file (e.g. .cheby definition) can be abstracted by creating a derived class from the `Core` class. 
+However, a core could be also be a collection of facilities split up into multiple files to provide additional organization or hierarchy. 
+Concrete classes derived from the `Core` class should implement their own functions for performing specific tasks related to the corresponding RTL of the FPGA which may be called by users from a higher layer of code.
+
+4. The abstract `Fpga` class is the highest-level class within this framework acting mostly as a template for creating container classes. 
+The `Fpga` constructor called via `super().__init__(...)` must be provided a `Session` object to define how the `Fpga` container class actually executes reads and writes. 
+A model of a specific FPGA can be built by creating a concrete class dervied from the `Fpga` class. 
+The concrete classes dervied from `Fpga` should instantiate concrete classes derived from `Core` representing facilities provided by the FPGA. 
+The constructors of the concrete classes derived from `Fpga` should accept a `Session` object.
+
+Beyond this, users should create a Python script to provide high-level functionality utilizing the concrete classes derived from the `Fpga` class. 
+Using this model of a specific FPGA, users may interact with the underlying FPGA facilities by calling functions provided by objects derived from the `Core` class. 
+
+## Debugging
+
+All abstract base classes and base classes within this framework derive from dbe_ip_utils.driver_utils.object_logging `UnloggedObject`. 
+The `UnloggedObject` class acts as a placeholder for debug in the form of calls to `self.debugRdWr(...)` and `self.debugMsg(...)`. 
+The methods are implemented with `pass` in the method's body.
+
+When debugging is required, there are 4 steps to getting started:
+
+1. Derive from `LoggedObject`
+2. Add debug to the code
+3. Establish a root-level logger
+4. Enable debuging
+
+### Derive from `LoggedObject`
+
+There are 2 options for how this can be achieved. Each option has pros and cons.
+
+>>> [!important]
+These 2 methods are mutually exclusive. 
+It is recommended to start with Option 1 as it is easier to undo should the performance penalty be too much. 
+Option 2 helps mantain performance of the framework but creates more work to undo. 
+>>>
+
+#### Change the abstract base class or base class parent from `UnloggedObject` to `LoggedObject`. 
+
+This method allows all classes derived from the modified abstract base class or base class have non-trivial implementations of the debug calls necessary to provide debug information. 
+This approach is nice in that it minimizes the amount of code changes to enable debug. 
+The trade-off is that this high-touch change and could have performance implications. 
+
+Use `Core` from *core.py* as an example:
+
+```python
+class Core(UnloggedObject): 
+  def __init__(self, ...): 
+    super().__init__(self, ...): 
+``` 
+
+To enable debugging for all of `Core's` subclasses, make the following changes:
+
+```python
+class Core(LoggedObject): 
+  def __init__(self, ...): 
+    super().__init__(self, ...): 
+``` 
+
+In doing so, all classes that derived from `Core` inherit non-trivial method implementations from `LoggedObject`.
+
+#### Use multiple inheritance to supercede the trivial methods inherited from `UnloggedObject` with the non-trivial methods of `LoggedOjbect` in a conrete class. 
+This method only enables debugging for the concrete class it is applied to. 
+In doing so, the performance impacts are smaller than applying this approach to all concrete classes. 
+The trade-off is that more code changes are required to enable debugging. 
+
+Use `Version` from *version.py* as an example: 
+
+```python
+class Version(Core): 
+  def __init__(self, ...): 
+    Core.__init__(self,...): 
+``` 
+
+To enable debugging for only this class make the following changes: 
+
+```python
+class Version(LoggedOjbect, Core): 
+  def __init__(self, ...): 
+    LoggedObject.__init__(self): 
+    Core.__init__(self,...): 
+``` 
+
+>>> [!note]
+The order the classes are listed matters because of the Python's Method Resolution Order. 
+`LoggedObject` must be included first to successfully take precedence over trivial methods present in the original base class. 
+>>>
+
+### Add debug to the code
+
+All classes derived from `LoggedObject` and `UnloggedObject` have two methods for adding managed debug messages to the code: 
+1. `self.debugRdWr(debugStr)`
+2. `self.debugMsg(debugStr)`
+
+These functions separate out the types of messages such that they can be individually turned on or off to manage verbosity of debug. 
+Many base classes such as `Session`, `Fpga`, and `Core` have built-in calls to `self.debugRdWr(debugStr)`to show direct memory access from their perspective. 
+As such, these types of debug messages would not typically be added in concrete classes deriving from the base class. 
+Instead, `self.debugMsg(debugStr)` is the most common type of debug message a user would add to their concrete class.
+
+### Establish a root-level logger
+
+All dbe_ip_utils debugging is based on Python's logging package. In the calling script, choose the appropriate config for your root-level logger.
+
+For example:
+
+```python
+import logging
+logging.basicConfig(level=logging.INFO)
+```
+
+All loggers in dbe_ip_utils will report back to this logger and follow its `Handler` and `Formatter` config.
+
+### Enable debugging
+
+To prevent excessive debug output, the level of debug can be customized by the calling script. 
+`LoggedObjects` have 3 levels of logging available: 
+1. `LoggedObjects.DEBUG_CALLS` which outputs function calls made.
+2. `LoggedObjects.DEBUG_RDS_WRS` outputs help text on address and data read by and written by the block in question.
+3. `LoggedObjects.DEBUG_MSGS` outputs help text as determined by the code's author.
+
+These 3 logging levels can be enabled in a piece-wise fashion or following the convention of Python logging. 
+Since all classes derived from `LoggedObjects` have the `self.enableDebugging(debuggingSubLevel=LoggedObjects.<level>, exclusivelyEanbled=<bool>)` method, it can be called to enable debugging. 
+`exclusivelyEnabled` is an optional parameter that defaults to `True`. By setting it to `True`, only the provided `debuggingSubLevel` is enabled. 
+By setting it to `False`, all levels including and above the provided `debuggingSubLevel` are enabled following Python logging conventions.
+
+>>> [!tip]
+`LoggedObject.DEBUG_RDS_WRS` messages are helpful but cumbersome to parse on their own. 
+Try enabling `LoggedObjects.DEBUG_CALLS` as well to get the most benefit from `LoggedObject.DEBUG_RDS_WRS`.
+>>>

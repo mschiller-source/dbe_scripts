@@ -1,0 +1,64 @@
+################################################################################
+# NRAO ngVLA
+################################################################################
+# Abstract Base Class that unifies the interface to specific FPGA functionality:
+#   - Generally, a core is anything with it's own address space.
+#   - A single logical FPGA function could also be broken up into multiple files
+#     by deriving a container base class from this ABC and further inheriting from
+#     the new container base class for the remaining core files.
+#   - Multiple FPGA functions could be combined into a single core to ease coordination
+#     between those functions as long as they share the SAME address space.
+################################################################################
+# Copyright (C) 2025 Associated Universities, Inc. Washington DC, USA. 
+# Licensed under the 3-Clause BSD License Available from: https://opensource.org/license/bsd-3-clause
+################################################################################
+from abc import abstractmethod
+from dbe_ip_utils.driver_utils.object_logging import UnloggedObject, LoggedObject
+from dbe_ip_utils.driver_utils.regs_utils import regCompile
+import dbe_ip_utils.dbe_mmap.aximm_reset_consts as resets_mm
+
+class Core(UnloggedObject):
+  @abstractmethod
+  def __init__(self, coreAddressOffset, coreAddrBits, fpgaWrFunction, fpgaRdFunction, regWidth=32):
+    self.coreAddressOffset = coreAddressOffset
+    self.coreAddrBits = coreAddrBits
+    self.minAddrOffset = 0
+    self.maxAddrOffset = (2**self.coreAddrBits) - 1
+    self.regWidth = regWidth
+    if(self.regWidth%8!=0):
+      raise Exception("Core register size must be byte aligned (i.e. a multiple of 8)")
+    self.regBytes = self.regWidth//8
+    self.regNibbles = self.regWidth//4
+    self.fpgaWrFunction = fpgaWrFunction
+    self.fpgaRdFunction = fpgaRdFunction
+    super().__init__()
+
+  def _validateAddrOffset(self,addrOffset):
+    if(addrOffset<self.minAddrOffset or addrOffset>self.maxAddrOffset):
+      raise Exception(f"addrOffset={addrOffset} outside core {self.coreAddrBits}-bit address space ranging from {self.minAddrOffset:#0X} to {self.maxAddrOffset:#0X}")
+
+  # Executes a write to the core
+  def write(self, wrAddrOffset:int, wrData:int, wrWidth:int = None):
+    self._validateAddrOffset(wrAddrOffset)
+    opWidth = self.regWidth if(wrWidth==None) else wrWidth
+    wrAddrNibbles = self.coreAddrBits//4
+    wrDataNibbles = opWidth//4
+    self.debugRdWr(f"wr @ {wrAddrOffset:#0{wrAddrNibbles+2}X} = {wrData:#0{wrDataNibbles+2}X}")
+    self.fpgaWrFunction(self.coreAddressOffset+wrAddrOffset, wrData, opWidth)
+
+  # Executes a read to the core
+  def read(self, rdAddrOffset:int, rdParseOffset:int=None, rdParseWidth:int=None, rdWidth:int = None)->int:
+    self._validateAddrOffset(rdAddrOffset)
+    opWidth = self.regWidth if(rdWidth==None) else rdWidth
+    rdInt = self.fpgaRdFunction(self.coreAddressOffset+rdAddrOffset, rdParseOffset, rdParseWidth, opWidth)
+    rdAddrNibbles = self.coreAddrBits//4
+    rdDataNibbles = opWidth//4
+    self.debugRdWr(f"rd @ {rdAddrOffset:#0{rdAddrNibbles+2}X} = {rdInt:#0{rdDataNibbles+2}X}")
+    return rdInt
+
+  # Executes a read/modify/write to the core
+  def readModifyWrite(self, addrOffset:int, insertData:int, insertOffset:int, insertWidth:int, rdWrWidth:int = None):
+    opWidth = self.regWidth if(rdWrWidth==None) else rdWrWidth
+    rdData = self.read(addrOffset, opWidth)
+    wrData = regCompile(rdData, insertData, insertOffset, insertWidth, opWidth)
+    self.write(addrOffset, wrData, opWidth)
