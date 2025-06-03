@@ -1,4 +1,7 @@
 __pycache__/
-dbe_proto_top_consts.py
 *.sec
 *.bin
+*.egg-info/
+packages/dbe_ip_utils/src/dbe_ip_utils/dbe_mmap/*
+!packages/dbe_ip_utils/src/dbe_ip_utils/dbe_mmap/__init__.py
+!packages/dbe_ip_utils/src/dbe_ip_utils/dbe_mmap/README.md
