@@ -52,7 +52,8 @@ Using this model of a specific FPGA, users may interact with the underlying FPGA
 
 All abstract base classes and base classes within this framework derive from dbe_ip_utils.driver_utils.object_logging `UnloggedObject`. 
 The `UnloggedObject` class acts as a placeholder for debug in the form of calls to `self.debugRdWr(...)` and `self.debugMsg(...)`. 
-The methods are implemented with `pass` in the method's body.
+The `UnloggedObject` methods are implemented with `pass` in the method's body. 
+These methods can be optionally overridden by the non-trivial methods of `LoggedObject`.
 
 When debugging is required, there are 4 steps to getting started:
 
@@ -65,17 +66,20 @@ When debugging is required, there are 4 steps to getting started:
 
 There are 2 options for how this can be achieved. Each option has pros and cons.
 
+1. Change the abstract base class or base class from `UnloggedObject` to `LoggedObject`.
+2. Use multiple inheritance to supercede the trivial methods inherited from `UnloggedObject` with the non-trivial methods of `LoggedOjbect` in a conrete class.
+
 >>> [!important]
 These 2 methods are mutually exclusive. 
 It is recommended to start with Option 1 as it is easier to undo should the performance penalty be too much. 
 Option 2 helps mantain performance of the framework but creates more work to undo. 
 >>>
 
-#### Change the abstract base class or base class parent from `UnloggedObject` to `LoggedObject`. 
+#### Option 1: Change the abstract base class or base class from `UnloggedObject` to `LoggedObject`. 
 
 This method allows all classes derived from the modified abstract base class or base class have non-trivial implementations of the debug calls necessary to provide debug information. 
 This approach is nice in that it minimizes the amount of code changes to enable debug. 
-The trade-off is that this high-touch change and could have performance implications. 
+The trade-off is that this change has a broad impact and could have performance implications. 
 
 Use `Core` from *core.py* as an example:
 
@@ -95,7 +99,7 @@ class Core(LoggedObject):
 
 In doing so, all classes that derived from `Core` inherit non-trivial method implementations from `LoggedObject`.
 
-#### Use multiple inheritance to supercede the trivial methods inherited from `UnloggedObject` with the non-trivial methods of `LoggedOjbect` in a conrete class. 
+#### Option 2: Use multiple inheritance to supercede the trivial methods inherited from `UnloggedObject` with the non-trivial methods of `LoggedOjbect` in a conrete class. 
 This method only enables debugging for the concrete class it is applied to. 
 In doing so, the performance impacts are smaller than applying this approach to all concrete classes. 
 The trade-off is that more code changes are required to enable debugging. 
@@ -118,7 +122,7 @@ class Version(LoggedOjbect, Core):
 ``` 
 
 >>> [!note]
-The order the classes are listed matters because of the Python's Method Resolution Order. 
+The order the classes are listed matters because of Python's Method Resolution Order. 
 `LoggedObject` must be included first to successfully take precedence over trivial methods present in the original base class. 
 >>>
 
@@ -148,16 +152,57 @@ All loggers in dbe_ip_utils will report back to this logger and follow its `Hand
 
 ### Enable debugging
 
+All `LoggedObjects` are automatically registered with the `LoggedObjectManager` upon initialization. 
+No additional user code is needed to achieve this. This provides a simple interface to enable debug for all `LoggedObjects`. 
+All relevant classes from *dbe_ip_utils.driver_utils.object_logging* (including `LoggedObjectManager` and `LoggedObject`) have the `enableDebugging(debuggingSubLevel=LoggedObjects.<level>, exclusivelyEanbled=<bool>)` method which can be called to enable debugging. 
+`exclusivelyEnabled` is an optional parameter that defaults to `True`. By setting it to `True`, only the provided `debuggingSubLevel` is enabled. 
+By setting it to `False`, all levels including and above the provided `debuggingSubLevel` are enabled following Python logging conventions.
+
 To prevent excessive debug output, the level of debug can be customized by the calling script. 
-`LoggedObjects` have 3 levels of logging available: 
+*dbe_ip_utils.driver_utils.object_logging* provides 3 levels of logging: 
 1. `LoggedObjects.DEBUG_CALLS` which outputs function calls made.
 2. `LoggedObjects.DEBUG_RDS_WRS` outputs help text on address and data read by and written by the block in question.
 3. `LoggedObjects.DEBUG_MSGS` outputs help text as determined by the code's author.
-
 These 3 logging levels can be enabled in a piece-wise fashion or following the convention of Python logging. 
-Since all classes derived from `LoggedObjects` have the `self.enableDebugging(debuggingSubLevel=LoggedObjects.<level>, exclusivelyEanbled=<bool>)` method, it can be called to enable debugging. 
-`exclusivelyEnabled` is an optional parameter that defaults to `True`. By setting it to `True`, only the provided `debuggingSubLevel` is enabled. 
-By setting it to `False`, all levels including and above the provided `debuggingSubLevel` are enabled following Python logging conventions.
+
+Using `LoggedObjectManager` is the simplest way to enable debug output but also provides the least control over verbosity. 
+All classes that derive from `LoggedObject` are automatically registered with `LoggedObjectManager` when they initialize the `LoggedObject` constructor through `super().__init__(self)`. 
+By using `LoggedObjectManager`, all classes deriving from `LoggedObject` have debug output enabled at the requested level.
+For example: 
+
+```python
+from dbe_ip_utils.driver_utils.object_logging import LoggedObjectManager
+
+# Session
+session = MMapSession("/dev/mem", dbeAddrBits, dbeBaseAddr)
+
+# Fpga
+dbe = DbeFpga(session)
+
+# Called after instantiation of objects so they are registered with LoggedObjectManager FIRST
+LoggedObjectManager.enableDebugging(LoggedObjects.DEBUG_MSGS)
+```
+An alternative to this approach is directly calling `enableDebugging(...)` on objects of interest. 
+This approach limits debug output at the cost of additional complexity of managing debug in the calling script.
+
+```python
+# Session
+session = MMapSession("/dev/mem", dbeAddrBits, dbeBaseAddr)
+
+# Fpga
+dbe = DbeFpga(session)
+
+# Enables function call tracking to these ojbects
+dbe.session.enableDebugging(LoggedObject.DEBUG_CALLS)
+dbe.version.enableDebugging(LoggedObject.DEBUG_CALLS)
+
+# Enables read/write info for these objects
+dbe.version.enableDebugging(LoggedObject.DEBUG_RDS_WRS)
+
+# Enables debug messages from these objects
+dbe.version.enableDebugging(LoggedObject.DEBUG_MSGS)
+```
+
 
 >>> [!tip]
 `LoggedObject.DEBUG_RDS_WRS` messages are helpful but cumbersome to parse on their own. 

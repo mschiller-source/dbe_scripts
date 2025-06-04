@@ -8,7 +8,7 @@
 ################################################################################
 #!/usr/bin/env python
 import sys, argparse
-from dbe_ip_utils.driver_utils.object_logging import LoggedObject
+from dbe_ip_utils.driver_utils.object_logging import LoggedObject, LoggedObjectManager
 from dbe_ip_utils.sessions.mmap_session import MMapSession
 from dbe_ip_utils.fpgas.dbe_fpga import DbeFpga
 import logging
@@ -46,24 +46,30 @@ if __name__=="__main__":
         logging.basicConfig(level=logging.INFO)
         for arg in args.debug:
             if(arg == "DEBUG_CALLS"):
-                # Customize what gets debugged here by calling dbe.(any LoggedObject).enabledDebugging(LoggedObject.DEBUG_CALLS)
-                # Examples: 
-                #   All function calls from perspective of a core:      dbe.version.enableDebugging(LoggedObject.DEBUG_CALLS)
-                #   All function calls from perspective of the session: dbe.session.enableDebugging(LoggedObject.DEBUG_CALLS)
+                # Customize what gets debugged here.
+                #   1. LoggedObjectManager.enableDebugging(LoggedObject.DEBUG_CALLS)
+                #   2. dbe.(any LoggedObject).enableDebugging(LoggedObject.DEBUG_CALLS)
+                #     Examples: 
+                #       All function calls from perspective of a core:      dbe.version.enableDebugging(LoggedObject.DEBUG_CALLS)
+                #       All function calls from perspective of the session: dbe.session.enableDebugging(LoggedObject.DEBUG_CALLS)
                 pass
 
             if(arg == "DEBUG_RDS_WRS"):
-                # Customize what gets debugged here by calling dbe.(any LoggedObject).enabledDebugging(LoggedObject.DEBUG_RDS_WRS)
-                # Examples: 
-                #   All rds/wrs from perspective of a core:      dbe.version.enableDebugging(LoggedObject.DEBUG_RDS_WRS)
-                #   All rds/wrs from perspective of the session: dbe.session.enableDebugging(LoggedObject.DEBUG_RDS_WRS)
+                # Customize what gets debugged here.
+                #   1. LoggedObjectManager.enableDebugging(LoggedObject.DEBUG_RDS_WRS)
+                #   2. dbe.(any LoggedObject).enableDebugging(LoggedObject.DEBUG_RDS_WRS)
+                #     Examples: 
+                #       All rds/wrs from perspective of a core:      dbe.version.enableDebugging(LoggedObject.DEBUG_RDS_WRS)
+                #       All rds/wrs from perspective of the session: dbe.session.enableDebugging(LoggedObject.DEBUG_RDS_WRS)
                 pass
 
             if(arg == "DEBUG_MSGS"):
-                # Customize what gets debugged here by calling dbe.(any LoggedObject).enabledDebugging(LoggedObject.DEBUG_MSGS)
-                # Examples: 
-                #   All messages from perspective of a core:      dbe.version.enableDebugging(LoggedObject.DEBUG_MSGS)
-                #   All messages from perspective of the session: dbe.session.enableDebugging(LoggedObject.DEBUG_MSGS)
+                # Customize what gets debugged here.
+                #   1. LoggedObjectManager.enableDebugging(LoggedObject.DEBUG_MSGS)
+                #   2. dbe.(any LoggedObject).enableDebugging(LoggedObject.DEBUG_MSGS)
+                #     Examples: 
+                #       All messages from perspective of a core:      dbe.version.enableDebugging(LoggedObject.DEBUG_MSGS)
+                #       All messages from perspective of the session: dbe.session.enableDebugging(LoggedObject.DEBUG_MSGS)
                 pass
           
     if args.version:
