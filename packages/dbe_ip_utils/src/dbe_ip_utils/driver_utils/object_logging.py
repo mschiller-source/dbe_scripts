@@ -81,7 +81,6 @@ class LoggedObject(LoggingPrototype, metaclass=CallLoggingMeta):
   DEBUG_RDS_WRS = 1
   DEBUG_MSGS   = 2
 
-  @abstractmethod
   def __init__(self):
     self.logger = logging.getLogger(self.__class__.__name__)
     self.defaultLogLevel = logging.INFO
@@ -91,6 +90,7 @@ class LoggedObject(LoggingPrototype, metaclass=CallLoggingMeta):
     self.debugMap[self.DEBUG_MSGS]=False
     self.stackIndent = False
     self.rootStackLevel = None
+    LoggedObjectManager.registerObject(self)
 
   def _getStackIndent(self, currentStackLevel):
     if(self.stackIndent):
@@ -160,7 +160,6 @@ class LoggedObject(LoggingPrototype, metaclass=CallLoggingMeta):
 # must derive from LoggedObject first followed by whatever class it originally derived from. This changes the
 # method resolution order such that LoggedObject takes precedence.
 class UnloggedObject(LoggingPrototype):
-  @abstractmethod
   def __init__(self):
     pass
 
@@ -187,3 +186,20 @@ class UnloggedObject(LoggingPrototype):
 
   def debugMsg(self, debugStr):
     pass
+
+class LoggedObjectManager:
+  registeredObjects = []
+
+  @classmethod
+  def registerObject(cls, object:LoggedObject | UnloggedObject):
+    cls.registeredObjects.append(object)
+
+  @classmethod
+  def enableDebugging(cls, debuggingSubLevel:int, exclusivelyEnable:bool=True):
+    for registeredObject in cls.registeredObjects:
+      registeredObject.enableDebugging(debuggingSubLevel, exclusivelyEnable)
+
+  @classmethod
+  def disableDebugging(cls, debuggingSubLevel:int, exclusivelyDisable:bool=True):
+    for registeredObject in cls.registeredObjects:
+      registeredObject.disableDebugging(debuggingSubLevel, exclusivelyDisable)
