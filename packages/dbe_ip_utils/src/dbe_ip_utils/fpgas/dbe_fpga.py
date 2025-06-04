@@ -13,6 +13,7 @@ import dbe_ip_utils.dbe_mmap.dbe_proto_top_consts as dbe_mm
 from dbe_ip_utils.cores.version import Version
 from dbe_ip_utils.cores.clock_checker import ClockChecker
 from dbe_ip_utils.cores.jesd import JesdController
+from dbe_ip_utils.cores.eth_mac_ip import EthernetMac
 
 class DbeFpga(Fpga):
   def __init__(self, session:Session):
@@ -26,3 +27,5 @@ class DbeFpga(Fpga):
     self.clockChecker = ClockChecker(dbe_mm.ADDR_DBE_PROTO_TOP_CLOCKCHECK, self.write, self.read)
     self.jesdAController = JesdController(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30A, self.write, self.read, 8)
     self.jesdBController = JesdController(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30B, self.write, self.read, 8)
+    self.ethMac0 = EthernetMac(dbe_mm.ADDR_DBE_PROTO_TOP_ETH_ETH_MAC_0_REGS, self.write, self.read)
+    self.ethMac1 = EthernetMac(dbe_mm.ADDR_DBE_PROTO_TOP_ETH_ETH_MAC_1_REGS, self.write, self.read)

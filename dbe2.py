@@ -37,6 +37,7 @@ if __name__=="__main__":
     parser.add_argument("-c", "--clocks", type=int, choices=range(1, 5), help = "Verify Clock Outputs, parameter programs average time")
     parser.add_argument("-j", "--Enable_Jesd",nargs=3, help="Enables JESD, takes 3 positional parameters <jesd_port> <bit_rev> <sys_ref_pos>  where all three are integers")
     parser.add_argument("-s", "--Status_Jesd", nargs=2, help = "Print JESD Status, takes 2 positional parameters <jesd_port> <reset_status_regs> ")
+    parser.add_argument("-e", "--eth_mac_status", type=int, choices=range(0,2), help = "Print Eth MAC Status, parameter selects which MAC to query")
 
     args = parser.parse_args()
     valid_arg=False
@@ -115,6 +116,26 @@ if __name__=="__main__":
             print(dbe.jesdAController.getAllStatusInfo(clearError))
         else: # B
             print(dbe.jesdBController.getAllStatusInfo(clearError))
+        valid_arg=True
+
+    if (args.eth_mac_status!=None):
+        ethMacSelect = int(args.eth_mac_status)
+        if(ethMacSelect==0):
+          print("Eth MAC 0 Status")
+          print(dbe.ethMac0.getStatusInfo())
+          try:
+              dbe.ethMac0.testScratchRegister()
+              print("Successfully tested scratch register")
+          except Exception as e:
+              print(str(e))
+        else:
+          print("Eth MAC 1 Status")
+          print(dbe.ethMac1.getStatusInfo())
+          try:
+              dbe.ethMac1.testScratchRegister()
+              print("Successfully tested scratch register")
+          except Exception as e:
+              print(str(e))
         valid_arg=True
 
     # Error Handling
