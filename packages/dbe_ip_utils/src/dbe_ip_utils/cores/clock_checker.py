@@ -66,6 +66,26 @@ class ClockChecker(Core):
     tcycles_per_second = float(tcycles_elapsed)/sleeptime_in_seconds/1E6
     return (tcycles_elapsed, tcycles_per_second)
 
+  # Returns a list containing the internal reset status for each clock
+  # Return codes:
+  #  -1 --> reset status N/A
+  #   0 --> reset not applied
+  #   1 --> reset applied
+  def getAllResetStatus(self)->list[int]:
+    axiResetStatus = self.axiResets.getAllResetStatus()
+    # Note: The AXI clock doesn't have a reset status associated with it in the AXI Reset Controll Reset Status reg.
+    #       Left shift the read data 1 bit to maintain a 1:1 correspondance with the self.*Map attributes
+    rdReg = rdReg << 1
+    resetStatus = [0] * self.numClocks
+    for clk in range(self.numClocks):
+      # Note: The AXI clock doesn't have a reset status associated with it in the AXI Reset Controller Reset Status reg.
+      #       Return a -1 to indicate that reset status doesn't apply
+      if(clk==0):
+        resetStatus[clk] = -1
+      else:
+        resetStatus[clk] = regParse(rdReg,clk,1,self.regWidth)
+    return resetStatus 
+
   # Returns a list containing the PLL Status for each clock
   # Return codes:
   #  -1 --> PLL status N/A
@@ -115,10 +135,7 @@ class ClockChecker(Core):
 
   # Formats a string containing important clock information
   def getClockInfo(self,sleeptime_in_seconds)->str:
-    resetStatus = self.axiResets.getResetStatus()
-    # Note: The AXI clock doesn't have a reset status associated with it in the AXI reset controller reset status reg.
-    #       Left shift the read data 1 bit to maintain a 1:1 correspondance with the self.*Map attributes
-    resetStatus = resetStatus << 1
+    resetStatus = self.getAllResetStatus()
     pllStatus = self.getPllStatus()
     frequencyInfo = self.getFrequencyEstimates(sleeptime_in_seconds)
     status = ""
