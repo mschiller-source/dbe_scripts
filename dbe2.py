@@ -121,6 +121,7 @@ if __name__=="__main__":
     if (args.eth_mac_status!=None):
         ethMacSelect = int(args.eth_mac_status)
         if(ethMacSelect==0):
+          dbe.ethMac0.initFromIpConfig()
           print("Eth MAC 0 Status")
           print(dbe.ethMac0.getStatusInfo())
           try:
@@ -129,6 +130,7 @@ if __name__=="__main__":
           except Exception as e:
               print(str(e))
         else:
+          dbe.ethMac1.initFromIpConfig()
           print("Eth MAC 1 Status")
           print(dbe.ethMac1.getStatusInfo())
           try:

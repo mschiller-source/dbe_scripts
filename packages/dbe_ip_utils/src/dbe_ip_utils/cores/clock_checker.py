@@ -75,7 +75,7 @@ class ClockChecker(Core):
     axiResetStatus = self.axiResets.getAllResetStatus()
     # Note: The AXI clock doesn't have a reset status associated with it in the AXI Reset Controll Reset Status reg.
     #       Left shift the read data 1 bit to maintain a 1:1 correspondance with the self.*Map attributes
-    rdReg = rdReg << 1
+    axiResetStatus = axiResetStatus << 1
     resetStatus = [0] * self.numClocks
     for clk in range(self.numClocks):
       # Note: The AXI clock doesn't have a reset status associated with it in the AXI Reset Controller Reset Status reg.
@@ -83,7 +83,7 @@ class ClockChecker(Core):
       if(clk==0):
         resetStatus[clk] = -1
       else:
-        resetStatus[clk] = regParse(rdReg,clk,1,self.regWidth)
+        resetStatus[clk] = regParse(axiResetStatus,clk,1,self.regWidth)
     return resetStatus 
 
   # Returns a list containing the PLL Status for each clock
@@ -111,7 +111,7 @@ class ClockChecker(Core):
   def _getClockCounts(self)->list[tuple[int,float]]:
     clkData = []
     # Try to be as accurate as possible by putting the time as close to the count read as possible
-    for clk in self.numClocks:
+    for clk in range(self.numClocks):
       clkCnt = self.read(cc_mm.ADDR_CLOCK_CHECKER_CLOCKCOUNT_AXI+(clk*self.regBytes))
       timeOfCnt = time.time()
       clkData.append((clkCnt, timeOfCnt))
