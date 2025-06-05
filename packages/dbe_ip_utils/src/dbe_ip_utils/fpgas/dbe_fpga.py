@@ -27,5 +27,6 @@ class DbeFpga(Fpga):
     self.clockChecker = ClockChecker(dbe_mm.ADDR_DBE_PROTO_TOP_CLOCKCHECK, self.write, self.read)
     self.jesdAController = JesdController(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30A, self.write, self.read, 8)
     self.jesdBController = JesdController(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30B, self.write, self.read, 8)
-    self.ethMac0 = EthernetMac(dbe_mm.ADDR_DBE_PROTO_TOP_ETH_ETH_MAC_0_REGS, self.write, self.read)
-    self.ethMac1 = EthernetMac(dbe_mm.ADDR_DBE_PROTO_TOP_ETH_ETH_MAC_1_REGS, self.write, self.read)
+    self.ethMac0 = EthernetMac(dbe_mm.ADDR_DBE_PROTO_TOP_ETH_MAC_IP, self.write, self.read)
+    # Cheby doesn't produce a unique offset for each MAC since they are included as a single submap in the top-level cheby file
+    self.ethMac1 = EthernetMac(dbe_mm.ADDR_DBE_PROTO_TOP_ETH_MAC_IP+dbe_mm.DBE_PROTO_TOP_ETH_ETH_MAC_0_REGS_SIZE, self.write, self.read)

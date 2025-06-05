@@ -22,9 +22,8 @@ class EthernetMac(Core):
     self.eth_rate_gbps = 0
     self.xcvr_type = ""
     self.numLanes = 0
-    self.__initFromIpConfig()
 
-  def __initFromIpConfig(self):
+  def initFromIpConfig(self):
     rdData = self.read(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_GUI_OPTIONS_NUM_LANES)
     # Set eth_rate_gbps
     eth_rate_rd = regParse(rdData, eth_mac_mm.ETH_MAC_IP_REGS_GUI_OPTIONS_ETH_RATE_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_GUI_OPTIONS_ETH_RATE_WIDTH, self.regWidth)
@@ -60,10 +59,30 @@ class EthernetMac(Core):
     self.write(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_QHIP_SCRATCH, randomWrData)
     scratchReadData = self.read(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_QHIP_SCRATCH)
     if(scratchReadData!=randomWrData):
-      raise Exception(f"Read the incorrect data from the Ethernet MAC's scratch registers; expected {randomWrData:#0{self.regNibbles+2}X} but got {randomWrData:#0{self.regNibbles+2}X} instead.")
+      raise Exception(f"Read the incorrect data from the Ethernet MAC's scratch registers; expected {randomWrData:#0{self.regNibbles+2}X} but got {scratchReadData:#0{self.regNibbles+2}X} instead.")
+
+  def getResetStatus(self)->tuple[int,int,int]:
+    rdData = self.read(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_SOFT_RESET_CTRL)
+    eio_sys_rst = regParse(rdData, eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_EIO_SYS_RST_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_EIO_SYS_RST_WIDTH, self.regWidth)
+    tx_rst = regParse(rdData, eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_TX_RST_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_TX_RST_WIDTH, self.regWidth)
+    rx_rst = regParse(rdData, eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_RX_RST_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_RX_RST_WIDTH, self.regWidth)
+    return (eio_sys_rst, tx_rst, rx_rst)
 
   def getStatusInfo(self)->str:
-    config = f"Ethernet MAC Rate:  {self.eth_rate_gbps}G\n" + \
-             f"XCVR Type           {self.xcvr_type}\n" + \
-             f"Number of Lanes:    {self.num_lanes}\n"
+    config = ""
+    # Config a build-time
+    config += f"--------------------------\n" + \
+              f"IP Settings\n" + \
+              f"--------------------------\n" + \
+              f"Ethernet MAC Rate:  {self.eth_rate_gbps}G\n" + \
+              f"XCVR Type           {self.xcvr_type}\n" + \
+              f"Number of Lanes:    {self.num_lanes}\n"
+    # Reset state
+    resetStatus = self.getResetStatus()
+    config += f"--------------------------\n" + \
+              f"Reset Status\n" + \
+              f"--------------------------\n" + \
+              f"EIO Sys Reset: {resetStatus[0]}\n" + \
+              f"TX Reset:      {resetStatus[1]}\n" + \
+              f"RX Reset:      {resetStatus[2]}\n"
     return config
