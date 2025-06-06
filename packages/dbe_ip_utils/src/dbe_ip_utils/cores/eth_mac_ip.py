@@ -61,12 +61,41 @@ class EthernetMac(Core):
     if(scratchReadData!=randomWrData):
       raise Exception(f"Read the incorrect data from the Ethernet MAC's scratch registers; expected {randomWrData:#0{self.regNibbles+2}X} but got {scratchReadData:#0{self.regNibbles+2}X} instead.")
 
-  def getResetStatus(self)->tuple[int,int,int]:
+  def getSoftResetStatus(self)->tuple[int,int,int]:
     rdData = self.read(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_SOFT_RESET_CTRL)
     eio_sys_rst = regParse(rdData, eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_EIO_SYS_RST_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_EIO_SYS_RST_WIDTH, self.regWidth)
     tx_rst = regParse(rdData, eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_TX_RST_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_TX_RST_WIDTH, self.regWidth)
     rx_rst = regParse(rdData, eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_RX_RST_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_RX_RST_WIDTH, self.regWidth)
     return (eio_sys_rst, tx_rst, rx_rst)
+
+  def getResetAckNStatus(self)->tuple[int,int,int]:
+    rdData = self.read(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_RESET_STATUS)
+    global_reset = regParse(rdData, eth_mac_mm.ETH_MAC_IP_REGS_RESET_STATUS_RST_ACK_N_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_RESET_STATUS_RST_ACK_N_WIDTH, self.regWidth)
+    tx_rst = regParse(rdData, eth_mac_mm.ETH_MAC_IP_REGS_RESET_STATUS_TX_RST_ACK_N_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_RESET_STATUS_TX_RST_ACK_N_WIDTH, self.regWidth)
+    rx_rst = regParse(rdData, eth_mac_mm.ETH_MAC_IP_REGS_RESET_STATUS_RX_RST_ACK_N_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_RESET_STATUS_RX_RST_ACK_N_WIDTH, self.regWidth)
+    return (global_reset, tx_rst, rx_rst)
+
+  # Returns an int wherein each bit represents one lane's TX PLL lock status
+  def getTxPllStatus(self)->int:
+    return (self.read(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_PHY_TX_PLL_LOCKED, eth_mac_mm.ETH_MAC_IP_REGS_PHY_TX_PLL_LOCKED_TX_PLL_LOCKED_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_PHY_TX_PLL_LOCKED_TX_PLL_LOCKED_WIDTH))
+
+  # Returns an int wherein each bit represents one lane's RX CDR PLL lock status
+  def getRxCdrPllStatus(self)->int:
+    return (self.read(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_PHY_RX_CDR_PLL_LOCKED, eth_mac_mm.ETH_MAC_IP_REGS_PHY_RX_CDR_PLL_LOCKED_RX_CDR_PLL_LOCKED_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_PHY_RX_CDR_PLL_LOCKED_RX_CDR_PLL_LOCKED_WIDTH))
+
+  def areTxLanesStable(self)->bool:
+    txLanesStable = self.read(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_PCS_STATUS, eth_mac_mm.ETH_MAC_IP_REGS_PCS_STATUS_TX_LANES_STABLE_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_PCS_STATUS_TX_LANES_STABLE_WIDTH)
+    if(txLanesStable==1):
+      return True
+    else:
+      return False
+
+  def isRxPcsReady(self)->bool:
+    rxPcsReady = self.read(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_PCS_STATUS, eth_mac_mm.ETH_MAC_IP_REGS_PCS_STATUS_RX_PCS_READY_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_PCS_STATUS_RX_PCS_READY_WIDTH)
+    if(rxPcsReady==1):
+      return True
+    else:
+      return False
 
   def getStatusInfo(self)->str:
     config = ""
@@ -77,12 +106,28 @@ class EthernetMac(Core):
               f"Ethernet MAC Rate:  {self.eth_rate_gbps}G\n" + \
               f"XCVR Type           {self.xcvr_type}\n" + \
               f"Number of Lanes:    {self.num_lanes}\n"
-    # Reset state
-    resetStatus = self.getResetStatus()
+    # Soft reset state
+    softResetStatus = self.getSoftResetStatus()
     config += f"--------------------------\n" + \
-              f"Reset Status\n" + \
+              f"Soft Reset Status\n" + \
               f"--------------------------\n" + \
-              f"EIO Sys Reset: {resetStatus[0]}\n" + \
-              f"TX Reset:      {resetStatus[1]}\n" + \
-              f"RX Reset:      {resetStatus[2]}\n"
+              f"EIO Sys Soft Reset: {softResetStatus[0]}\n" + \
+              f"TX Soft Reset:      {softResetStatus[1]}\n" + \
+              f"RX Soft Reset:      {softResetStatus[2]}\n"
+    # Reset ACK_N state
+    resetAckStatus = self.getResetAckNStatus()
+    config += f"--------------------------\n" + \
+              f"Reset ACK_N Status\n" + \
+              f"--------------------------\n" + \
+              f"Global Reset ACK_N: {resetAckStatus[0]}\n" + \
+              f"TX Reset ACK_N:     {resetAckStatus[1]}\n" + \
+              f"RX Reset ACK_N:     {resetAckStatus[2]}\n"
+    # PCS status
+    txLanesStable = self.areTxLanesStable()
+    rxPcsReady = self.isRxPcsReady()
+    config += f"--------------------------\n" + \
+              f"PCS Status\n" + \
+              f"--------------------------\n" + \
+              f"TX Lanes Stable:   {txLanesStable}\n" + \
+              f"RX PCS Ready:      {rxPcsReady}\n"
     return config
