@@ -73,11 +73,24 @@ if __name__=="__main__":
 
     if args.release_reset:
         # Add resets as desired
+        # Clock Checker
         resetSatus = dbe.clockChecker.axiResets.getAllResetStatus()
         print(f"Clock Checker Reset Status (pre-release): {resetSatus:#0{dbe.clockChecker.axiResets.regNibbles + 2}X}")
         dbe.clockChecker.axiResets.releaseAllResets()
         resetSatus = dbe.clockChecker.axiResets.getAllResetStatus()
         print(f"Clock Checker Reset Status (post-release): {resetSatus:#0{dbe.clockChecker.axiResets.regNibbles + 2}X}")
+        # Eth MAC IP Adapter 0
+        resetSatus = dbe.ethMacIpAdapter0.axiResets.getAllResetStatus()
+        print(f"Eth MAC IP Adapter 0 Reset Status (pre-release): {resetSatus:#0{dbe.ethMacIpAdapter0.axiResets.regNibbles + 2}X}")
+        dbe.ethMacIpAdapter0.axiResets.releaseAllResets()
+        resetSatus = dbe.ethMacIpAdapter0.axiResets.getAllResetStatus()
+        print(f"Eth MAC IP Adapter 0 Reset Status (post-release): {resetSatus:#0{dbe.ethMacIpAdapter0.axiResets.regNibbles + 2}X}")
+        # Eth MAC IP Adapter 1
+        resetSatus = dbe.ethMacIpAdapter1.axiResets.getAllResetStatus()
+        print(f"Eth MAC IP Adapter 1 Reset Status (pre-release): {resetSatus:#0{dbe.ethMacIpAdapter1.axiResets.regNibbles + 2}X}")
+        dbe.ethMacIpAdapter1.axiResets.releaseAllResets()
+        resetSatus = dbe.ethMacIpAdapter1.axiResets.getAllResetStatus()
+        print(f"Eth MAC IP Adapter 1 Reset Status (post-release): {resetSatus:#0{dbe.ethMacIpAdapter1.axiResets.regNibbles + 2}X}")
         valid_arg=True
 
     if args.clocks:
@@ -121,23 +134,25 @@ if __name__=="__main__":
     if (args.eth_mac_status!=None):
         ethMacSelect = int(args.eth_mac_status)
         if(ethMacSelect==0):
-          dbe.ethMac0.initFromIpConfig()
-          print("Eth MAC 0 Status")
-          print(dbe.ethMac0.getStatusInfo())
-          try:
-              dbe.ethMac0.testScratchRegister()
-              print("Successfully tested scratch register")
-          except Exception as e:
-              print(str(e))
+          print(dbe.ethMacIpAdapter0.getIpAdapterStatusInfo())
+          #dbe.ethMac0.initFromIpConfig()
+          #print("Eth MAC 0 Status")
+          #print(dbe.ethMac0.getStatusInfo())
+          #try:
+          #    dbe.ethMac0.testScratchRegister()
+          #    print("Successfully tested scratch register")
+          #except Exception as e:
+          #    print(str(e))
         else:
-          dbe.ethMac1.initFromIpConfig()
-          print("Eth MAC 1 Status")
-          print(dbe.ethMac1.getStatusInfo())
-          try:
-              dbe.ethMac1.testScratchRegister()
-              print("Successfully tested scratch register")
-          except Exception as e:
-              print(str(e))
+          print(dbe.ethMacIpAdapter1.getIpAdapterStatusInfo())
+          #dbe.ethMac1.initFromIpConfig()
+          #print("Eth MAC 1 Status")
+          #print(dbe.ethMac1.getStatusInfo())
+          #try:
+          #    dbe.ethMac1.testScratchRegister()
+          #    print("Successfully tested scratch register")
+          #except Exception as e:
+          #    print(str(e))
         valid_arg=True
 
     # Error Handling

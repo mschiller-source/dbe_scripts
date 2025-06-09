@@ -24,7 +24,7 @@ class EthernetMac(Core):
     self.numLanes = 0
 
   def initFromIpConfig(self):
-    rdData = self.read(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_GUI_OPTIONS_NUM_LANES)
+    rdData = self.read(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_GUI_OPTIONS)
     # Set eth_rate_gbps
     eth_rate_rd = regParse(rdData, eth_mac_mm.ETH_MAC_IP_REGS_GUI_OPTIONS_ETH_RATE_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_GUI_OPTIONS_ETH_RATE_WIDTH, self.regWidth)
     if(eth_rate_rd==0):
@@ -101,7 +101,7 @@ class EthernetMac(Core):
     config = ""
     # Config a build-time
     config += f"--------------------------\n" + \
-              f"IP Settings\n" + \
+              f"Eth MAC IP Settings\n" + \
               f"--------------------------\n" + \
               f"Ethernet MAC Rate:  {self.eth_rate_gbps}G\n" + \
               f"XCVR Type           {self.xcvr_type}\n" + \
