@@ -8,7 +8,7 @@
 ################################################################################
 #!/usr/bin/env python
 import sys, argparse
-from dbe_ip_utils.driver_utils.object_logging import LoggedObject
+from dbe_ip_utils.driver_utils.object_logging import LoggedObjectManager, LoggedObject
 from dbe_ip_utils.sessions.mmap_session import MMapSession
 from dbe_ip_utils.fpgas.dbe_fpga import DbeFpga
 import logging
@@ -47,24 +47,45 @@ if __name__=="__main__":
         logging.basicConfig(level=logging.INFO)
         for arg in args.debug:
             if(arg == "DEBUG_CALLS"):
-                # Customize what gets debugged here by calling dbe.(any LoggedObject).enabledDebugging(LoggedObject.DEBUG_CALLS)
-                # Examples: 
-                #   All function calls from perspective of a core:      dbe.version.enableDebugging(LoggedObject.DEBUG_CALLS)
-                #   All function calls from perspective of the session: dbe.session.enableDebugging(LoggedObject.DEBUG_CALLS)
+                # Two options for debugging:
+                #   1. Enable debugging for all LoggedObjects which were automatically registered with the LoggedObjectManager:
+                #
+                #      LoggedObjectManager.enableDebugging(LoggedObject.DEBUG_CALLS)       
+                #
+                #   2. Customize what gets debugged here by calling dbe.(any LoggedObject).enabledDebugging(LoggedObject.DEBUG_CALLS):
+                # 
+                #      Examples: 
+                #        All function calls from perspective of a core:      dbe.version.enableDebugging(LoggedObject.DEBUG_CALLS)
+                #        All function calls from perspective of the session: dbe.session.enableDebugging(LoggedObject.DEBUG_CALLS)
+                LoggedObjectManager.enableDebugging(LoggedObject.DEBUG_CALLS)
                 pass
 
             if(arg == "DEBUG_RDS_WRS"):
-                # Customize what gets debugged here by calling dbe.(any LoggedObject).enabledDebugging(LoggedObject.DEBUG_RDS_WRS)
-                # Examples: 
-                #   All rds/wrs from perspective of a core:      dbe.version.enableDebugging(LoggedObject.DEBUG_RDS_WRS)
-                #   All rds/wrs from perspective of the session: dbe.session.enableDebugging(LoggedObject.DEBUG_RDS_WRS)
+                # Two options for debugging:
+                #   1. Enable debugging for all LoggedObjects which were automatically registered with the LoggedObjectManager:
+                #
+                #      LoggedObjectManager.enableDebugging(LoggedObject.DEBUG_RDS_WRS)       
+                #
+                #   2. Customize what gets debugged here by calling dbe.(any LoggedObject).enabledDebugging(LoggedObject.DEBUG_RDS_WRS):
+                # 
+                #      Examples: 
+                #        All function calls from perspective of a core:      dbe.version.enableDebugging(LoggedObject.DEBUG_RDS_WRS)
+                #        All function calls from perspective of the session: dbe.session.enableDebugging(LoggedObject.DEBUG_RDS_WRS)
+                LoggedObjectManager.enableDebugging(LoggedObject.DEBUG_RDS_WRS)
                 pass
 
             if(arg == "DEBUG_MSGS"):
-                # Customize what gets debugged here by calling dbe.(any LoggedObject).enabledDebugging(LoggedObject.DEBUG_MSGS)
-                # Examples: 
-                #   All messages from perspective of a core:      dbe.version.enableDebugging(LoggedObject.DEBUG_MSGS)
-                #   All messages from perspective of the session: dbe.session.enableDebugging(LoggedObject.DEBUG_MSGS)
+                # Two options for debugging:
+                #   1. Enable debugging for all LoggedObjects which were automatically registered with the LoggedObjectManager:
+                #
+                #      LoggedObjectManager.enableDebugging(LoggedObject.DEBUG_MSGS)       
+                #
+                #   2. Customize what gets debugged here by calling dbe.(any LoggedObject).enabledDebugging(LoggedObject.DEBUG_MSGS):
+                # 
+                #      Examples: 
+                #        All function calls from perspective of a core:      dbe.version.enableDebugging(LoggedObject.DEBUG_MSGS)
+                #        All function calls from perspective of the session: dbe.session.enableDebugging(LoggedObject.DEBUG_MSGS)
+                LoggedObjectManager.enableDebugging(LoggedObject.DEBUG_MSGS)
                 pass
           
     if args.version:
