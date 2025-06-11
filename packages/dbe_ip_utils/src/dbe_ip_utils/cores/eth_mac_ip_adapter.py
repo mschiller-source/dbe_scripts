@@ -52,7 +52,7 @@ class EthernetMacIpAdapter(Core):
   def getIpAdapterStatusInfo(self)->str:
     status = ""
     # Reset States
-    resetState = vectorize(self.axiResets.getAllResetStatus())
+    resetState = vectorize(self.axiResets.getAllResetStatus(), self.regWidth)
     status += f"--------------------------\n" + \
               f"Eth MAC IP Adapter Resets\n" + \
               f"--------------------------\n" + \
@@ -83,7 +83,7 @@ class EthernetMacIpAdapter(Core):
               f"--------------------------\n" + \
               f"RX CDR PLL Locked:    {rxInitStatus[0]}\n" + \
               f"RX block lock:        {rxInitStatus[1]}\n" + \
-              f"RX AM lock:           {txInitStatus[2]}\n" + \
-              f"RX PCS fully aligned: {txInitStatus[3]}\n" + \
-              f"RX PCS ready:         {txInitStatus[4]}\n"
+              f"RX AM lock:           {rxInitStatus[2]}\n" + \
+              f"RX PCS fully aligned: {rxInitStatus[3]}\n" + \
+              f"RX PCS ready:         {rxInitStatus[4]}\n"
     return status

@@ -6,6 +6,7 @@
 # Copyright (C) 2025 Associated Universities, Inc. Washington DC, USA. 
 # Licensed under the 3-Clause BSD License Available from: https://opensource.org/license/bsd-3-clause
 ################################################################################
+import math
 from dbe_ip_utils.sessions.session import Session
 from dbe_ip_utils.fpgas.fpga import Fpga
 import dbe_ip_utils.dbe_mmap.dbe_proto_top_consts as dbe_mm
@@ -31,9 +32,9 @@ class DbeFpga(Fpga):
     # Cheby doesn't produce a unique offset for blocks in the MAC IP submap -- calculate the offset based on block size
     ethMac0Offset = dbe_mm.ADDR_DBE_PROTO_TOP_ETH_MAC_IP
     self.ethMac0 = EthernetMac(ethMac0Offset, self.write, self.read)
-    ethMac1Offset = ethMac0Offset + dbe_mm.DBE_PROTO_TOP_ETH_ETH_MAC_0_REGS_SIZE
+    ethMac1Offset = ethMac0Offset + 2**(math.ceil(math.log(dbe_mm.DBE_PROTO_TOP_ETH_ETH_MAC_0_REGS_SIZE,2)))
     self.ethMac1 = EthernetMac(ethMac1Offset, self.write, self.read)
-    ethMacIpAdapter0Offset = ethMac1Offset + dbe_mm.DBE_PROTO_TOP_ETH_ETH_MAC_1_REGS_SIZE
+    ethMacIpAdapter0Offset = ethMac1Offset + 2**(math.ceil(math.log(dbe_mm.DBE_PROTO_TOP_ETH_ETH_MAC_1_REGS_SIZE)))
     self.ethMacIpAdapter0 = EthernetMacIpAdapter(ethMacIpAdapter0Offset, self.write, self.read)
-    ethMacIpAdapter1Offset = ethMacIpAdapter0Offset + dbe_mm.ETH_MAC_IP_ADAPTER_SIZE
+    ethMacIpAdapter1Offset = ethMacIpAdapter0Offset + 2**(math.ceil(math.log(dbe_mm.ETH_MAC_IP_ADAPTER_SIZE)))
     self.ethMacIpAdapter1 = EthernetMacIpAdapter(ethMacIpAdapter1Offset, self.write, self.read)

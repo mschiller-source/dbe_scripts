@@ -57,6 +57,6 @@ def regParse(regData:int, parseOffset:int, parseWidth:int, regWidth:int)->int:
 # Helpful if a register has compacted status bits that are interacted with individually
 def vectorize(regData:int, regWidth:int)->list[int]:
   vector = [0] * regWidth
-  for bit in regWidth:
+  for bit in range(regWidth):
     vector[bit] = regParse(regData, bit, 1, regWidth)
   return vector
