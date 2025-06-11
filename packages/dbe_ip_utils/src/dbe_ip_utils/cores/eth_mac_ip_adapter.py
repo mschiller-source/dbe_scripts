@@ -20,6 +20,12 @@ class EthernetMacIpAdapter(Core):
     self.numResets = 4
     self.axiResets = AxiResetController(eth_mac_ip_adapter_mm.ADDR_ETH_MAC_IP_ADAPTER_IP_RESETS, self.write, self.read, self.numResets)
 
+  def enableAvalonBusByteEnablePolarityInversion(self):
+    self.write(eth_mac_ip_adapter_mm.ADDR_ETH_MAC_IP_ADAPTER_AVL_BUS_CTRL, 1, eth_mac_ip_adapter_mm.ETH_MAC_IP_ADAPTER_AVL_BUS_CTRL_AVL_BYTE_EN_INV_WIDTH)
+
+  def disableAvalonBusByteEnablePolarityInversion(self):
+    self.write(eth_mac_ip_adapter_mm.ADDR_ETH_MAC_IP_ADAPTER_AVL_BUS_CTRL, 0, eth_mac_ip_adapter_mm.ETH_MAC_IP_ADAPTER_AVL_BUS_CTRL_AVL_BYTE_EN_INV_WIDTH)
+
   # Returns a list of ints; one for each reset ACK monitored by this core
   #   resetAckN[0] --> global reset ack_n
   #   resetAckN[1] --> tx reset ack_n
