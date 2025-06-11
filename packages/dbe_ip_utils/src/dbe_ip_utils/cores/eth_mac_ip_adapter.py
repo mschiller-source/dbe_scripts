@@ -21,10 +21,13 @@ class EthernetMacIpAdapter(Core):
     self.axiResets = AxiResetController(eth_mac_ip_adapter_mm.ADDR_ETH_MAC_IP_ADAPTER_IP_RESETS, self.write, self.read, self.numResets)
 
   def enableAvalonBusByteEnablePolarityInversion(self):
-    self.write(eth_mac_ip_adapter_mm.ADDR_ETH_MAC_IP_ADAPTER_AVL_BUS_CTRL, 1, eth_mac_ip_adapter_mm.ETH_MAC_IP_ADAPTER_AVL_BUS_CTRL_AVL_BYTE_EN_INV_WIDTH)
+    self.write(eth_mac_ip_adapter_mm.ADDR_ETH_MAC_IP_ADAPTER_AVL_BUS_CTRL, 1)
 
   def disableAvalonBusByteEnablePolarityInversion(self):
-    self.write(eth_mac_ip_adapter_mm.ADDR_ETH_MAC_IP_ADAPTER_AVL_BUS_CTRL, 0, eth_mac_ip_adapter_mm.ETH_MAC_IP_ADAPTER_AVL_BUS_CTRL_AVL_BYTE_EN_INV_WIDTH)
+    self.write(eth_mac_ip_adapter_mm.ADDR_ETH_MAC_IP_ADAPTER_AVL_BUS_CTRL, 0)
+
+  def getAvalonBusByteEnablePolarityInversion(self):
+    self.read(eth_mac_ip_adapter_mm.ADDR_ETH_MAC_IP_ADAPTER_AVL_BUS_CTRL, eth_mac_ip_adapter_mm.ETH_MAC_IP_ADAPTER_AVL_BUS_CTRL_AVL_BYTE_EN_INV_OFFSET, eth_mac_ip_adapter_mm.ETH_MAC_IP_ADAPTER_AVL_BUS_CTRL_AVL_BYTE_EN_INV_WIDTH)
 
   # Returns a list of ints; one for each reset ACK monitored by this core
   #   resetAckN[0] --> global reset ack_n
@@ -92,4 +95,10 @@ class EthernetMacIpAdapter(Core):
               f"RX AM lock:           {rxInitStatus[2]}\n" + \
               f"RX PCS fully aligned: {rxInitStatus[3]}\n" + \
               f"RX PCS ready:         {rxInitStatus[4]}\n"
+    # Avalon Bus Status
+    avlBusStatus = self.getAvalonBusByteEnablePolarityInversion()
+    status += f"--------------------------\n" + \
+              f"Avalon Bus Status\n" + \
+              f"--------------------------\n" + \
+              f"Polarity Inversion:   {avlBusStatus}\n"
     return status
