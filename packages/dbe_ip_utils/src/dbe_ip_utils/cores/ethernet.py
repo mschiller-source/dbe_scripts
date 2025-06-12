@@ -35,7 +35,7 @@ class EthernetMacIpAdapter(Core):
   #   resetAckN[1] --> tx reset ack_n
   #   resetAckN[2] --> rx reset ack_n
   def getIpResetAckNStatus(self)->list[int]:
-    rdData = self.read(eth_mac_ip_adapter_mm.ADDR_ETH_MAC_IP_ADAPTER_IP_RESET_ACKS)
+    rdData = self.read(eth_mac_ip_adapter_mm.ADDR_ETH_MAC_IP_ADAPTER_IP_RESET_ACKS, eth_mac_ip_adapter_mm.ETH_MAC_IP_ADAPTER_IP_RESET_ACKS_RST_ACK_N_OFFSET, 3)
     resetAckN = vectorize(rdData,3)
     return resetAckN
 
@@ -44,7 +44,7 @@ class EthernetMacIpAdapter(Core):
   #   txInitStatus[1] --> TX PLL locked
   #   txInitStatus[2] --> TX Lanes stable
   def getIpTxInitStatus(self)->list[int]:
-    rdData = self.read(eth_mac_ip_adapter_mm.ADDR_ETH_MAC_IP_ADAPTER_IP_TX_STATS)
+    rdData = self.read(eth_mac_ip_adapter_mm.ADDR_ETH_MAC_IP_ADAPTER_IP_TX_STATS, eth_mac_ip_adapter_mm.ETH_MAC_IP_ADAPTER_IP_TX_STATS_SYS_PLL_LOCKED_OFFSET, 3)
     txInitStatus = vectorize(rdData,3)
     return txInitStatus
 
@@ -55,7 +55,7 @@ class EthernetMacIpAdapter(Core):
   #   rxInitStatus[3] --> RX PCS fully aligned
   #   rxInitStatus[4] --> RX PCS ready
   def getIpRxInitStatus(self)->list[int]:
-    rdData = self.read(eth_mac_ip_adapter_mm.ADDR_ETH_MAC_IP_ADAPTER_IP_RX_STATS)
+    rdData = self.read(eth_mac_ip_adapter_mm.ADDR_ETH_MAC_IP_ADAPTER_IP_RX_STATS, eth_mac_ip_adapter_mm.ETH_MAC_IP_ADAPTER_IP_RX_STATS_RX_CDR_PLL_LOCKED_OFFSET, 5)
     rxInitStatus = vectorize(rdData,5)
     return rxInitStatus
 
@@ -134,12 +134,12 @@ class EthernetMac(Core):
   def read(self, rdAddrOffset:int, rdParseOffset:int=None, rdParseWidth:int=None, rdWidth:int = None)->int:
     if(rdAddrOffset>0x0 and rdAddrOffset<self.ehipBaseAddr10g):
       # Direct read
-      super().read(rdAddrOffset, rdParseOffset, rdParseWidth, rdWidth)
+      return super().read(rdAddrOffset, rdParseOffset, rdParseWidth, rdWidth)
     else:
       # Indirect read
       if(not self.initDone):
         raise Exception("Cannot use indirect reads prior to initialization on the MAC.")
-      super().read(self.ehipOffsetFrom10gBase + rdAddrOffset, rdParseOffset, rdParseWidth, rdWidth)
+      return super().read(self.ehipOffsetFrom10gBase + rdAddrOffset, rdParseOffset, rdParseWidth, rdWidth)
 
   # Need to override the write function to handle the combo of direct/indirect addressing present within the MAC based on the speed
   def write(self, wrAddrOffset:int, wrParseOffset:int=None, wrParseWidth:int=None, wrWidth:int = None)->int:
@@ -191,6 +191,7 @@ class EthernetMac(Core):
       raise Exception(f"Got an unexpected xcvr_type config from Ethernet MAC; got {xcvr_type_rd}")
     # Set numLanes
     self.numLanes = regParse(rdData, eth_mac_mm.ETH_MAC_IP_REGS_GUI_OPTIONS_NUM_LANES_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_GUI_OPTIONS_NUM_LANES_WIDTH, self.regWidth)
+    self.initDone = True
 
   def testScratchRegister(self):
     randomWrData = random.randint(0,2**32-1)
