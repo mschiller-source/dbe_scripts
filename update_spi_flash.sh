@@ -42,11 +42,13 @@ read -p "Are you sure? " -n 1 -r
 if [[ $REPLY =~ ^[Yy]$ ]];
 then
     printf "\nProgramming\n"
-    quartus_pgm -c 1 -m jtag -o "pvi;$WORK_DIR/ghrd_agib027r31b1e1vb.hps.jic@2"
+    
     if [ $board = "intel" ];
     then
+        quartus_pgm -c 1 -m jtag -o "pvi;$WORK_DIR/ghrd_agib027r31b1e1vb.hps.jic@2"
         python $SCRIPT_DIR/power_cycle_intel_fpga.py
     else
+        quartus_pgm -c 1 -m jtag -o "pvi;$WORK_DIR/ghrd_agib027r31b1e1vb.hps.jic@0"
         python $SCRIPT_DIR/power_cycle_iwave_fpga.py
     fi
     #echo Use the Power Distribution Unit to power cycle
