@@ -9,7 +9,7 @@
 import math
 
 # Takes an existing reg value of a certain width and inserts new data into it at a specified location and size
-def regCompile(regData:int, insertData:int, insertOffset:int, insertWidth:int, regWidth:int):
+def regCompile(regData:int, insertData:int, insertOffset:int, insertWidth:int, regWidth:int)->int:
   # Sanity check the user input
   regMask = 2**(regWidth)-1
   insertDataMask = 2**(insertWidth)-1
@@ -36,7 +36,7 @@ def regCompile(regData:int, insertData:int, insertOffset:int, insertWidth:int, r
   return newRegData
 
 # Takes a reg value of a certain width and parses data from it at a specified location and size
-def regParse(regData:int, parseOffset:int, parseWidth:int, regWidth:int):
+def regParse(regData:int, parseOffset:int, parseWidth:int, regWidth:int)->int:
   # Sanity check the user input
   regMask = 2**(regWidth)-1
   parseDataMask = 2**(parseWidth)-1
@@ -51,3 +51,12 @@ def regParse(regData:int, parseOffset:int, parseWidth:int, regWidth:int):
   parsedRegData = (parsedRegData >> parseOffset)
 
   return parsedRegData
+
+# Returns a list of ints wherein each int represents the corresponding bit from regData
+# Returned list has a length equal to regWidth
+# Helpful if a register has compacted status bits that are interacted with individually
+def vectorize(regData:int, regWidth:int)->list[int]:
+  vector = [0] * regWidth
+  for bit in range(regWidth):
+    vector[bit] = regParse(regData, bit, 1, regWidth)
+  return vector

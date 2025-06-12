@@ -1,0 +1,369 @@
+################################################################################
+# NRAO ngVLA
+################################################################################
+# Intel F-Tile Ethernet Hard MAC
+################################################################################
+# Copyright (C) 2025 Associated Universities, Inc. Washington DC, USA. 
+# Licensed under the 3-Clause BSD License Available from: https://opensource.org/license/bsd-3-clause
+################################################################################
+from dbe_ip_utils.cores.core import Core
+from dbe_ip_utils.cores.axi_resets import AxiResetController
+from dbe_ip_utils.driver_utils.object_logging import LoggedObject
+from dbe_ip_utils.driver_utils.regs_utils import regParse, regCompile, vectorize
+import dbe_ip_utils.dbe_mmap.eth_mac_ip_adapter_consts as eth_mac_ip_adapter_mm
+import dbe_ip_utils.dbe_mmap.eth_mac_ip_regs_consts as eth_mac_mm
+from dbe_ip_utils.dbe_mmap.dbe_proto_top_consts import DBE_PROTO_TOP_ETH_MAC_IP_SIZE
+import math, random
+
+class EthernetMacIpAdapter(Core):
+  def __init__(self, ethMacAddrOffset, fpgaWrFunction, fpgaRdFunction):
+    ethMacAddrBits = math.ceil(math.log(eth_mac_ip_adapter_mm.ETH_MAC_IP_ADAPTER_SIZE,2))
+    Core.__init__(self, ethMacAddrOffset, ethMacAddrBits, fpgaWrFunction, fpgaRdFunction, regWidth=32)
+    self.numResets = 4
+    self.axiResets = AxiResetController(eth_mac_ip_adapter_mm.ADDR_ETH_MAC_IP_ADAPTER_IP_RESETS, self.write, self.read, self.numResets)
+
+  def enableAvalonBusByteEnablePolarityInversion(self):
+    self.write(eth_mac_ip_adapter_mm.ADDR_ETH_MAC_IP_ADAPTER_AVL_BUS_CTRL, 1)
+
+  def disableAvalonBusByteEnablePolarityInversion(self):
+    self.write(eth_mac_ip_adapter_mm.ADDR_ETH_MAC_IP_ADAPTER_AVL_BUS_CTRL, 0)
+
+  def getAvalonBusByteEnablePolarityInversion(self):
+    return self.read(eth_mac_ip_adapter_mm.ADDR_ETH_MAC_IP_ADAPTER_AVL_BUS_CTRL, eth_mac_ip_adapter_mm.ETH_MAC_IP_ADAPTER_AVL_BUS_CTRL_AVL_BYTE_EN_INV_OFFSET, eth_mac_ip_adapter_mm.ETH_MAC_IP_ADAPTER_AVL_BUS_CTRL_AVL_BYTE_EN_INV_WIDTH)
+
+  # Returns a list of ints; one for each reset ACK monitored by this core
+  #   resetAckN[0] --> global reset ack_n
+  #   resetAckN[1] --> tx reset ack_n
+  #   resetAckN[2] --> rx reset ack_n
+  def getIpResetAckNStatus(self)->list[int]:
+    rdData = self.read(eth_mac_ip_adapter_mm.ADDR_ETH_MAC_IP_ADAPTER_IP_RESET_ACKS, eth_mac_ip_adapter_mm.ETH_MAC_IP_ADAPTER_IP_RESET_ACKS_RST_ACK_N_OFFSET, 3)
+    resetAckN = vectorize(rdData,3)
+    return resetAckN
+
+  # Returns a list of ints; one for each TX init status monitored by this core
+  #   txInitStatus[0] --> sys PLL locked
+  #   txInitStatus[1] --> TX PLL locked
+  #   txInitStatus[2] --> TX Lanes stable
+  def getIpTxInitStatus(self)->list[int]:
+    rdData = self.read(eth_mac_ip_adapter_mm.ADDR_ETH_MAC_IP_ADAPTER_IP_TX_STATS, eth_mac_ip_adapter_mm.ETH_MAC_IP_ADAPTER_IP_TX_STATS_SYS_PLL_LOCKED_OFFSET, 3)
+    txInitStatus = vectorize(rdData,3)
+    return txInitStatus
+
+  # Returns a list of ints; one for each TX init status monitored by this core
+  #   rxInitStatus[0] --> RX CDR PLL locked
+  #   rxInitStatus[1] --> RX block lock
+  #   rxInitStatus[2] --> RX AM lock
+  #   rxInitStatus[3] --> RX PCS fully aligned
+  #   rxInitStatus[4] --> RX PCS ready
+  def getIpRxInitStatus(self)->list[int]:
+    rdData = self.read(eth_mac_ip_adapter_mm.ADDR_ETH_MAC_IP_ADAPTER_IP_RX_STATS, eth_mac_ip_adapter_mm.ETH_MAC_IP_ADAPTER_IP_RX_STATS_RX_CDR_PLL_LOCKED_OFFSET, 5)
+    rxInitStatus = vectorize(rdData,5)
+    return rxInitStatus
+
+  def getIpAdapterStatusInfo(self)->str:
+    status = ""
+    # Reset States
+    resetState = vectorize(self.axiResets.getAllResetStatus(), self.regWidth)
+    status += f"--------------------------\n" + \
+              f"Eth MAC IP Adapter Resets\n" + \
+              f"--------------------------\n" + \
+              f"Reconfig Reset:       {resetState[0]}\n" + \
+              f"Global IP Reset:      {resetState[1]}\n" + \
+              f"TX Reset:             {resetState[2]}\n" + \
+              f"RX Reset:             {resetState[3]}\n"
+    # Reset AckNs 
+    resetAckN = self.getIpResetAckNStatus()
+    status += f"--------------------------\n" + \
+              f"Resets AckNs\n" + \
+              f"--------------------------\n" + \
+              f"Global IP Reset:      {resetAckN[0]}\n" + \
+              f"TX Reset:             {resetAckN[1]}\n" + \
+              f"RX Reset:             {resetAckN[2]}\n"
+    # Tx Init Status
+    txInitStatus = self.getIpTxInitStatus()
+    status += f"--------------------------\n" + \
+              f"TX Init Status\n" + \
+              f"--------------------------\n" + \
+              f"Sys PLL Locked:       {txInitStatus[0]}\n" + \
+              f"TX PLL Locked:        {txInitStatus[1]}\n" + \
+              f"TX Lanes Stable:      {txInitStatus[2]}\n"
+    # Rx Init Status
+    rxInitStatus = self.getIpRxInitStatus()
+    status += f"--------------------------\n" + \
+              f"RX Init Status\n" + \
+              f"--------------------------\n" + \
+              f"RX CDR PLL Locked:    {rxInitStatus[0]}\n" + \
+              f"RX block lock:        {rxInitStatus[1]}\n" + \
+              f"RX AM lock:           {rxInitStatus[2]}\n" + \
+              f"RX PCS fully aligned: {rxInitStatus[3]}\n" + \
+              f"RX PCS ready:         {rxInitStatus[4]}\n"
+    # Avalon Bus Status
+    avlBusStatus = self.getAvalonBusByteEnablePolarityInversion()
+    status += f"--------------------------\n" + \
+              f"Avalon Bus Status\n" + \
+              f"--------------------------\n" + \
+              f"Polarity Inversion:   {avlBusStatus}\n"
+    return status
+
+
+class EthernetMac(Core):
+  def __init__(self, ethMacAddrOffset, fpgaWrFunction, fpgaRdFunction):
+    ethMacAddrBits = math.ceil(math.log(eth_mac_mm.ETH_MAC_IP_REGS_SIZE,2))
+    Core.__init__(self, ethMacAddrOffset, ethMacAddrBits, fpgaWrFunction, fpgaRdFunction, regWidth=32)
+
+    # Within the MAC IP, certain registers are indirectly addressed.
+    # The 10G/25G version of those registers are what reside in the cheby definitions.
+    # The translation needs to happen based on the speed of the MAC
+    self.ehipBaseAddr10g=0x1000
+    self.ehipBaseAddr25g=0x1000
+    self.ehipBaseAddr50g=0x2000
+    self.ehipBaseAddr40g=0x3000
+    self.ehipBaseAddr100g=0x3000
+    self.ehipBaseAddr200g=0x4000
+    self.ehipBaseAddr400g=0x5000
+    self.xcvrBaseAddr25g=0x6000
+    self.xcvrBaseAddr50g=0x6200
+    self.xcvrBaseAddr100g=0x6600
+    self.xcvrBaseAddr200g=0x6E00
+    self.xcvrBaseAddr400g=0x7E00
+    self.xcvrRegSize=0x200
+
+    # Pre-init some attributes during initialization
+    # These might be useful in controlling how the driver handles certain code
+    self.initDone = False
+    self.eth_rate_gbps = 0
+    self.xcvr_type = ""
+    self.numLanes = 0
+    self.ehipOffsetFrom10gBase=0
+    self.xcvrOffsetFrom25gBase=0
+    self.initFromIpConfig() # Notably does not access regs requiring self.ehipOffsetFrom10gBase
+
+  # Need to override the read function to handle the combo of direct/indirect addressing present within the MAC based on the speed
+  def read(self, rdAddrOffset:int, rdParseOffset:int=None, rdParseWidth:int=None, rdWidth:int = None)->int:
+    if(rdAddrOffset>=0x0 and rdAddrOffset<self.ehipBaseAddr10g):
+      # Direct read
+      return super().read(rdAddrOffset, rdParseOffset, rdParseWidth, rdWidth)
+    elif(rdAddrOffset>=self.ehipBaseAddr10g and rdAddrOffset<self.xcvrBaseAddr25g):
+      # Indirect read of EHIP regs
+      if(not self.initDone):
+        raise Exception("Cannot use indirect reads prior to initialization on the MAC.")
+      return super().read(self.ehipOffsetFrom10gBase + rdAddrOffset, rdParseOffset, rdParseWidth, rdWidth)
+    else:
+      # Indirect read of XCVR regs
+      if(not self.initDone):
+        raise Exception("Cannot use indirect reads prior to initialization on the MAC.")
+      return super().read(self.xcvrOffsetFrom25gBase + rdAddrOffset, rdParseOffset, rdParseWidth, rdWidth)
+
+  # Need to override the write function to handle the combo of direct/indirect addressing present within the MAC based on the speed
+  def write(self, wrAddrOffset:int, wrData:int, wrWidth:int = None):
+    if(wrAddrOffset>=0x0 and wrAddrOffset<self.ehipBaseAddr10g):
+      # Direct write
+      super().write(wrAddrOffset, wrData, wrWidth)
+    elif(wrAddrOffset>=self.ehipBaseAddr10g and wrAddrOffset<self.xcvrBaseAddr25g):
+      # Indirect write to EHIP regs
+      if(not self.initDone):
+        raise Exception("Cannot use indirect writes prior to initialization on the MAC.")
+      super().write(self.ehipOffsetFrom10gBase + wrAddrOffset, wrData, wrWidth)
+    else:
+      # Indirect write to XCVR regs
+      if(not self.initDone):
+        raise Exception("Cannot use indirect writes prior to initialization on the MAC.")
+      super().write(self.xcvrOffsetFrom25gBase + wrAddrOffset, wrData, wrWidth)
+
+  # Also must override the readModifyWrite function to make sure the correct read/write functions are called (the overridden copies)
+  def readModifyWrite(self, addrOffset:int, insertData:int, insertOffset:int, insertWidth:int, rdWrWidth:int = None):
+    opWidth = self.regWidth if(rdWrWidth==None) else rdWrWidth
+    rdData = self.read(addrOffset, opWidth)
+    wrData = regCompile(rdData, insertData, insertOffset, insertWidth, opWidth)
+    self.write(addrOffset, wrData, opWidth)
+
+  # This function can only access registers reachable from direct addressing (i.e. those between byte address 0 and self.ehipBaseAddr10g)
+  # Any attempt to access a register requiring indirect addressing will generate an assert from self.read(...) and self.write(...)
+  def initFromIpConfig(self):
+    rdData = self.read(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_GUI_OPTIONS)
+    # Set eth_rate_gbps
+    eth_rate_rd = regParse(rdData, eth_mac_mm.ETH_MAC_IP_REGS_GUI_OPTIONS_ETH_RATE_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_GUI_OPTIONS_ETH_RATE_WIDTH, self.regWidth)
+    if(eth_rate_rd==0):
+      self.eth_rate_gbps = 10
+      self.ehipOffsetFrom10gBase = 0 # 10G/25G use the base address
+      self.xcvrOffsetFrom25gBase = 0 # 10G/25G use the base address
+    elif(eth_rate_rd==1):
+      self.eth_rate_gbps = 25
+      self.ehipOffsetFrom10gBase = 0 # 10G/25G use the base address
+      self.xcvrOffsetFrom25gBase = 0 # 10G/25G use the base address
+    elif(eth_rate_rd==2):
+      self.eth_rate_gbps = 40
+      self.ehipOffsetFrom10gBase = self.ehipBaseAddr40g-self.ehipBaseAddr10g
+      self.xcvrOffsetFrom25gBase = self.xcvrBaseAddr100g-self.xcvrBaseAddr25g # 40G uses 100G XCVR space?
+    elif(eth_rate_rd==3):
+      self.eth_rate_gbps = 50
+      self.ehipOffsetFrom10gBase = self.ehipBaseAddr50g-self.ehipBaseAddr10g
+      self.xcvrOffsetFrom25gBase = self.xcvrBaseAddr50g-self.xcvrBaseAddr25g
+    elif(eth_rate_rd==4):
+      self.eth_rate_gbps = 100
+      self.ehipOffsetFrom10gBase = self.ehipBaseAddr100g-self.ehipBaseAddr10g
+      self.xcvrOffsetFrom25gBase = self.xcvrBaseAddr100g-self.xcvrBaseAddr25g
+    elif(eth_rate_rd==5):
+      self.eth_rate_gbps = 200
+      self.ehipOffsetFrom10gBase = self.ehipBaseAddr200g-self.ehipBaseAddr10g
+      self.xcvrOffsetFrom25gBase = self.xcvrBaseAddr200g-self.xcvrBaseAddr25g
+    elif(eth_rate_rd==6):
+      self.eth_rate_gbps = 400
+      self.ehipOffsetFrom10gBase = self.ehipBaseAddr400g-self.ehipBaseAddr10g
+      self.xcvrOffsetFrom25gBase = self.xcvrBaseAddr400g-self.xcvrBaseAddr25g
+    else:
+      raise Exception(f"Got an unexpected rate config from Ethernet MAC; got {eth_rate_rd}")
+    # Set xcvr_type
+    xcvr_type_rd = regParse(rdData, eth_mac_mm.ETH_MAC_IP_REGS_GUI_OPTIONS_XCVR_TYPE_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_GUI_OPTIONS_XCVR_TYPE_WIDTH, self.regWidth)
+    if(xcvr_type_rd==0):
+      self.xcvr_type = "FGT"
+    elif(xcvr_type_rd==0):
+      self.xcvr_type = "FHT"
+    else:
+      raise Exception(f"Got an unexpected xcvr_type config from Ethernet MAC; got {xcvr_type_rd}")
+    # Set numLanes
+    self.numLanes = regParse(rdData, eth_mac_mm.ETH_MAC_IP_REGS_GUI_OPTIONS_NUM_LANES_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_GUI_OPTIONS_NUM_LANES_WIDTH, self.regWidth)
+    self.initDone = True
+
+  def testScratchRegister(self):
+    randomWrData = random.randint(0,2**32-1)
+    self.write(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_QHIP_SCRATCH, randomWrData)
+    scratchReadData = self.read(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_QHIP_SCRATCH)
+    if(scratchReadData!=randomWrData):
+      raise Exception(f"Read the incorrect data from the Ethernet MAC's scratch registers; expected {randomWrData:#0{self.regNibbles+2}X} but got {scratchReadData:#0{self.regNibbles+2}X} instead.")
+
+  def getSoftResetStatus(self)->list[int]:
+    rdData = self.read(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_SOFT_RESET_CTRL)
+    return vectorize(rdData,self.regWidth)
+
+  def getResetAckNStatus(self)->list[int]:
+    rdData = self.read(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_RESET_STATUS)
+    return vectorize(rdData,self.regWidth)
+
+  def applyAllSoftResets(self):
+    wrData = 0
+    wrData = regCompile(wrData,1,eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_EIO_SYS_RST_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_EIO_SYS_RST_WIDTH, self.regWidth)
+    wrData = regCompile(wrData,1,eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_TX_RST_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_TX_RST_WIDTH, self.regWidth)
+    wrData = regCompile(wrData,1,eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_RX_RST_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_RX_RST_WIDTH, self.regWidth)
+    self.write(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_SOFT_RESET_CTRL,wrData)
+
+  def removeAllSoftResets(self):
+    wrData = 0
+    wrData = regCompile(wrData,0,eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_EIO_SYS_RST_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_EIO_SYS_RST_WIDTH, self.regWidth)
+    wrData = regCompile(wrData,0,eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_TX_RST_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_TX_RST_WIDTH, self.regWidth)
+    wrData = regCompile(wrData,0,eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_RX_RST_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_RX_RST_WIDTH, self.regWidth)
+    self.write(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_SOFT_RESET_CTRL,wrData)
+
+  # Returns an int wherein each bit represents one lane's TX PLL lock status
+  def getTxPllStatus(self)->int:
+    return (self.read(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_PHY_TX_PLL_LOCKED, eth_mac_mm.ETH_MAC_IP_REGS_PHY_TX_PLL_LOCKED_TX_PLL_LOCKED_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_PHY_TX_PLL_LOCKED_TX_PLL_LOCKED_WIDTH))
+
+  # Returns an int wherein each bit represents one lane's RX CDR PLL lock status
+  def getRxCdrPllStatus(self)->int:
+    return (self.read(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_PHY_RX_CDR_PLL_LOCKED, eth_mac_mm.ETH_MAC_IP_REGS_PHY_RX_CDR_PLL_LOCKED_RX_CDR_PLL_LOCKED_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_PHY_RX_CDR_PLL_LOCKED_RX_CDR_PLL_LOCKED_WIDTH))
+
+  def areTxLanesStable(self)->bool:
+    txLanesStable = self.read(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_PCS_STATUS, eth_mac_mm.ETH_MAC_IP_REGS_PCS_STATUS_TX_LANES_STABLE_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_PCS_STATUS_TX_LANES_STABLE_WIDTH)
+    if(txLanesStable==1):
+      return True
+    else:
+      return False
+
+  def isRxPcsReady(self)->bool:
+    rxPcsReady = self.read(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_PCS_STATUS, eth_mac_mm.ETH_MAC_IP_REGS_PCS_STATUS_RX_PCS_READY_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_PCS_STATUS_RX_PCS_READY_WIDTH)
+    if(rxPcsReady==1):
+      return True
+    else:
+      return False
+
+  def enableMacLoopback(self):
+    # Per the Eth MAC IP reg map, resets (i_rst_n is what it calls for) should be applied before the loopback config is changed
+    # Hopefully soft resets are sufficient so this class doesn't need to cooperate with the Eth MAC IP Adapter
+    self.applyAllSoftResets()
+    # mac_lb_mode 0 --> Normal operations
+    # mac_lb_mode 1 --> MAC TX to MAC RX
+    self.readModifyWrite(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_RXMAC_EHIP_CFG, 1, eth_mac_mm.ETH_MAC_IP_REGS_RXMAC_EHIP_CFG_MAC_LB_MODE_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_RXMAC_EHIP_CFG_MAC_LB_MODE_WIDTH, self.regWidth)
+    self.removeAllSoftResets()
+
+  def disableMacLoopback(self):
+    # Per the Eth MAC IP reg map, resets (i_rst_n is what it calls for) should be applied before the loopback config is changed
+    # Hopefully soft resets are sufficient so this class doesn't need to cooperate with the Eth MAC IP Adapter
+    self.applyAllSoftResets()
+    # mac_lb_mode 0 --> Normal operations
+    # mac_lb_mode 1 --> MAC TX to MAC RX
+    self.readModifyWrite(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_RXMAC_EHIP_CFG, 0, eth_mac_mm.ETH_MAC_IP_REGS_RXMAC_EHIP_CFG_MAC_LB_MODE_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_RXMAC_EHIP_CFG_MAC_LB_MODE_WIDTH, self.regWidth)
+    self.removeAllSoftResets()
+
+  def enableAllXcvrLoopbacks(self):
+    # Per the Eth MAC IP reg map, resets (i_rst_n is what it calls for) should be applied before the loopback config is changed
+    # Hopefully soft resets are sufficient so this class doesn't need to cooperate with the Eth MAC IP Adapter
+    self.applyAllSoftResets()
+    for xcvr in range(self.numLanes):
+      self.readModifyWrite(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_XCVR_LBPK+xcvr*self.xcvrRegSize, 1, eth_mac_mm.ETH_MAC_IP_REGS_XCVR_LBPK_LPBK_EN_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_XCVR_LBPK_LPBK_EN_WIDTH, self.regWidth)
+    self.removeAllSoftResets()
+
+  def disableAllXcvrLoopbacks(self):
+    # Per the Eth MAC IP reg map, resets (i_rst_n is what it calls for) should be applied before the loopback config is changed
+    # Hopefully soft resets are sufficient so this class doesn't need to cooperate with the Eth MAC IP Adapter
+    self.applyAllSoftResets()
+    for xcvr in range(self.numLanes):
+      self.readModifyWrite(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_XCVR_LBPK+xcvr*self.xcvrRegSize, 0, eth_mac_mm.ETH_MAC_IP_REGS_XCVR_LBPK_LPBK_EN_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_XCVR_LBPK_LPBK_EN_WIDTH, self.regWidth)
+    self.removeAllSoftResets()
+
+  def getStatusInfo(self)->str:
+    config = ""
+    # Config at build-time
+    config += f"--------------------------\n" + \
+              f"Eth MAC IP Settings\n" + \
+              f"--------------------------\n" + \
+              f"Ethernet MAC Rate:  {self.eth_rate_gbps}G\n" + \
+              f"XCVR Type           {self.xcvr_type}\n" + \
+              f"Number of Lanes:    {self.numLanes}\n"
+    # Soft reset state
+    softResetStatus = self.getSoftResetStatus()
+    config += f"--------------------------\n" + \
+              f"Soft Reset Status\n" + \
+              f"--------------------------\n" + \
+              f"EIO Sys Soft Reset: {softResetStatus[0]}\n" + \
+              f"TX Soft Reset:      {softResetStatus[1]}\n" + \
+              f"RX Soft Reset:      {softResetStatus[2]}\n"
+    # Reset ACK_N state
+    resetAckStatus = self.getResetAckNStatus()
+    config += f"--------------------------\n" + \
+              f"Reset ACK_N Status\n" + \
+              f"--------------------------\n" + \
+              f"Global Reset ACK_N: {resetAckStatus[0]}\n" + \
+              f"TX Reset ACK_N:     {resetAckStatus[1]}\n" + \
+              f"RX Reset ACK_N:     {resetAckStatus[2]}\n"
+    # PCS status
+    txLanesStable = self.areTxLanesStable()
+    rxPcsReady = self.isRxPcsReady()
+    config += f"--------------------------\n" + \
+              f"PCS Status\n" + \
+              f"--------------------------\n" + \
+              f"TX Lanes Stable:   {txLanesStable}\n" + \
+              f"RX PCS Ready:      {rxPcsReady}\n"
+    return config
+
+# Mostly a container class
+# Stages inits to make sure everything is ready in the right order
+class EthernetManager(Core):
+  def __init__(self, ethAddrOffset, fpgaWrFunction, fpgaRdFunction):
+    ethAddrBits = math.ceil(math.log(DBE_PROTO_TOP_ETH_MAC_IP_SIZE,2))
+    Core.__init__(self,ethAddrOffset, ethAddrBits, fpgaWrFunction, fpgaRdFunction)
+    # Cheby doesn't produce a unique offset for blocks in the MAC IP submap -- calculate the offset based on block size
+    ethMac0Offset = ethAddrOffset
+    ethMac1Offset = ethMac0Offset + 2**(math.ceil(math.log(eth_mac_mm.ETH_MAC_IP_REGS_SIZE,2)))
+    ethMacIpAdapter0Offset = ethMac1Offset + 2**(math.ceil(math.log(eth_mac_mm.ETH_MAC_IP_REGS_SIZE,2)))
+    ethMacIpAdapter1Offset = ethMacIpAdapter0Offset + 2**(math.ceil(math.log(eth_mac_ip_adapter_mm.ETH_MAC_IP_ADAPTER_SIZE,2)))
+    
+    # Need to instantiate the IP Adapters first to take the Ethernet MACs out of reset FIRST
+    # Otherwise, when the MAC code is initialized via the constructor, the reads to the config reg will fail and reboot the board
+    self.ethMacIpAdapter0 = EthernetMacIpAdapter(ethMacIpAdapter0Offset, fpgaWrFunction, fpgaRdFunction)
+    self.ethMacIpAdapter1 = EthernetMacIpAdapter(ethMacIpAdapter1Offset, fpgaWrFunction, fpgaRdFunction)
+    self.ethMacIpAdapter0.axiResets.releaseAllResets()
+    self.ethMacIpAdapter1.axiResets.releaseAllResets()
+
+    # Now it is safe to instantiate the Ethernet MACs
+    self.ethMac0 = EthernetMac(ethMac0Offset, fpgaWrFunction, fpgaRdFunction)
+    self.ethMac1 = EthernetMac(ethMac1Offset, fpgaWrFunction, fpgaRdFunction)

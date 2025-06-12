@@ -8,7 +8,7 @@
 ################################################################################
 #!/usr/bin/env python
 import sys, argparse
-from dbe_ip_utils.driver_utils.object_logging import LoggedObject, LoggedObjectManager
+from dbe_ip_utils.driver_utils.object_logging import LoggedObjectManager, LoggedObject
 from dbe_ip_utils.sessions.mmap_session import MMapSession
 from dbe_ip_utils.fpgas.dbe_fpga import DbeFpga
 import logging
@@ -22,9 +22,7 @@ if __name__=="__main__":
     dbeAddrBits = 20
     dbeBaseAddr = 0xF9100000
     session = MMapSession("/dev/mem", dbeAddrBits, dbeBaseAddr)
-
-    # Fpga
-    dbe = DbeFpga(session)
+    dbe = DbeFpga(session) # DbeFpga must be instantiated before LoggedObjectManager.enableDebugging(...) so the objects are registered first
 
     ##############################
     # argparse
@@ -37,6 +35,7 @@ if __name__=="__main__":
     parser.add_argument("-c", "--clocks", type=int, choices=range(1, 5), help = "Verify Clock Outputs, parameter programs average time")
     parser.add_argument("-j", "--Enable_Jesd",nargs=3, help="Enables JESD, takes 3 positional parameters <jesd_port> <bit_rev> <sys_ref_pos>  where all three are integers")
     parser.add_argument("-s", "--Status_Jesd", nargs=2, help = "Print JESD Status, takes 2 positional parameters <jesd_port> <reset_status_regs> ")
+    parser.add_argument("-e", "--eth_mac_status", type=int, choices=range(0,2), help = "Print Eth MAC Status, parameter selects which MAC to query")
 
     args = parser.parse_args()
     valid_arg=False
@@ -46,43 +45,72 @@ if __name__=="__main__":
         logging.basicConfig(level=logging.INFO)
         for arg in args.debug:
             if(arg == "DEBUG_CALLS"):
-                # Customize what gets debugged here.
-                #   1. LoggedObjectManager.enableDebugging(LoggedObject.DEBUG_CALLS)
-                #   2. dbe.(any LoggedObject).enableDebugging(LoggedObject.DEBUG_CALLS)
-                #     Examples: 
-                #       All function calls from perspective of a core:      dbe.version.enableDebugging(LoggedObject.DEBUG_CALLS)
-                #       All function calls from perspective of the session: dbe.session.enableDebugging(LoggedObject.DEBUG_CALLS)
+                # Two options for debugging:
+                #   1. Enable debugging for all LoggedObjects which were automatically registered with the LoggedObjectManager:
+                #
+                #      LoggedObjectManager.enableDebugging(LoggedObject.DEBUG_CALLS)       
+                #
+                #   2. Customize what gets debugged here by calling dbe.(any LoggedObject).enabledDebugging(LoggedObject.DEBUG_CALLS):
+                # 
+                #      Examples: 
+                #        All function calls from perspective of a core:      dbe.version.enableDebugging(LoggedObject.DEBUG_CALLS)
+                #        All function calls from perspective of the session: dbe.session.enableDebugging(LoggedObject.DEBUG_CALLS)
+                LoggedObjectManager.enableDebugging(LoggedObject.DEBUG_CALLS)
                 pass
 
             if(arg == "DEBUG_RDS_WRS"):
-                # Customize what gets debugged here.
-                #   1. LoggedObjectManager.enableDebugging(LoggedObject.DEBUG_RDS_WRS)
-                #   2. dbe.(any LoggedObject).enableDebugging(LoggedObject.DEBUG_RDS_WRS)
-                #     Examples: 
-                #       All rds/wrs from perspective of a core:      dbe.version.enableDebugging(LoggedObject.DEBUG_RDS_WRS)
-                #       All rds/wrs from perspective of the session: dbe.session.enableDebugging(LoggedObject.DEBUG_RDS_WRS)
+                # Two options for debugging:
+                #   1. Enable debugging for all LoggedObjects which were automatically registered with the LoggedObjectManager:
+                #
+                #      LoggedObjectManager.enableDebugging(LoggedObject.DEBUG_RDS_WRS)       
+                #
+                #   2. Customize what gets debugged here by calling dbe.(any LoggedObject).enabledDebugging(LoggedObject.DEBUG_RDS_WRS):
+                # 
+                #      Examples: 
+                #        All function calls from perspective of a core:      dbe.version.enableDebugging(LoggedObject.DEBUG_RDS_WRS)
+                #        All function calls from perspective of the session: dbe.session.enableDebugging(LoggedObject.DEBUG_RDS_WRS)
+                LoggedObjectManager.enableDebugging(LoggedObject.DEBUG_RDS_WRS)
                 pass
 
             if(arg == "DEBUG_MSGS"):
-                # Customize what gets debugged here.
-                #   1. LoggedObjectManager.enableDebugging(LoggedObject.DEBUG_MSGS)
-                #   2. dbe.(any LoggedObject).enableDebugging(LoggedObject.DEBUG_MSGS)
-                #     Examples: 
-                #       All messages from perspective of a core:      dbe.version.enableDebugging(LoggedObject.DEBUG_MSGS)
-                #       All messages from perspective of the session: dbe.session.enableDebugging(LoggedObject.DEBUG_MSGS)
+                # Two options for debugging:
+                #   1. Enable debugging for all LoggedObjects which were automatically registered with the LoggedObjectManager:
+                #
+                #      LoggedObjectManager.enableDebugging(LoggedObject.DEBUG_MSGS)       
+                #
+                #   2. Customize what gets debugged here by calling dbe.(any LoggedObject).enabledDebugging(LoggedObject.DEBUG_MSGS):
+                # 
+                #      Examples: 
+                #        All function calls from perspective of a core:      dbe.version.enableDebugging(LoggedObject.DEBUG_MSGS)
+                #        All function calls from perspective of the session: dbe.session.enableDebugging(LoggedObject.DEBUG_MSGS)
+                LoggedObjectManager.enableDebugging(LoggedObject.DEBUG_MSGS)
                 pass
           
+
     if args.version:
         print(dbe.version.getAllInfo())
         valid_arg=True
 
     if args.release_reset:
         # Add resets as desired
+        # Clock Checker
         resetSatus = dbe.clockChecker.axiResets.getAllResetStatus()
         print(f"Clock Checker Reset Status (pre-release): {resetSatus:#0{dbe.clockChecker.axiResets.regNibbles + 2}X}")
         dbe.clockChecker.axiResets.releaseAllResets()
         resetSatus = dbe.clockChecker.axiResets.getAllResetStatus()
         print(f"Clock Checker Reset Status (post-release): {resetSatus:#0{dbe.clockChecker.axiResets.regNibbles + 2}X}")
+        # Eth MAC IP Adapter 0
+        resetSatus = dbe.eth.ethMacIpAdapter0.axiResets.getAllResetStatus()
+        print(f"Eth MAC IP Adapter 0 Reset Status (pre-release): {resetSatus:#0{dbe.eth.ethMacIpAdapter0.axiResets.regNibbles + 2}X}")
+        dbe.eth.ethMacIpAdapter0.axiResets.releaseAllResets()
+        resetSatus = dbe.eth.ethMacIpAdapter0.axiResets.getAllResetStatus()
+        print(f"Eth MAC IP Adapter 0 Reset Status (post-release): {resetSatus:#0{dbe.eth.ethMacIpAdapter0.axiResets.regNibbles + 2}X}")
+        # Eth MAC IP Adapter 1
+        resetSatus = dbe.eth.ethMacIpAdapter1.axiResets.getAllResetStatus()
+        print(f"Eth MAC IP Adapter 1 Reset Status (pre-release): {resetSatus:#0{dbe.eth.ethMacIpAdapter1.axiResets.regNibbles + 2}X}")
+        dbe.eth.ethMacIpAdapter1.axiResets.releaseAllResets()
+        resetSatus = dbe.eth.ethMacIpAdapter1.axiResets.getAllResetStatus()
+        print(f"Eth MAC IP Adapter 1 Reset Status (post-release): {resetSatus:#0{dbe.eth.ethMacIpAdapter1.axiResets.regNibbles + 2}X}")
         valid_arg=True
 
     if args.clocks:
@@ -121,6 +149,28 @@ if __name__=="__main__":
             print(dbe.jesdAController.getAllStatusInfo(clearError))
         else: # B
             print(dbe.jesdBController.getAllStatusInfo(clearError))
+        valid_arg=True
+
+    if (args.eth_mac_status!=None):
+        ethMacSelect = int(args.eth_mac_status)
+        if(ethMacSelect==0):
+          print(dbe.eth.ethMacIpAdapter0.getIpAdapterStatusInfo())
+          print("Eth MAC 0 Status")
+          print(dbe.eth.ethMac0.getStatusInfo())
+          try:
+              dbe.eth.ethMac0.testScratchRegister()
+              print("Successfully tested scratch register")
+          except Exception as e:
+              print(str(e))
+        else:
+          print(dbe.eth.ethMacIpAdapter1.getIpAdapterStatusInfo())
+          print("Eth MAC 1 Status")
+          print(dbe.eth.ethMac1.getStatusInfo())
+          try:
+              dbe.eth.ethMac1.testScratchRegister()
+              print("Successfully tested scratch register")
+          except Exception as e:
+              print(str(e))
         valid_arg=True
 
     # Error Handling
