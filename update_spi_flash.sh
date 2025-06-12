@@ -20,7 +20,8 @@ echo Using $branch artifacts
 projnum=1384  # Project number of the ngvla-dbe project
 SCRIPT_DIR=`pwd`
 cd /tmp
-if [ $board = "intel"]
+if [ $board = "intel" ];
+then
     echo " Getting files for Intel Demo board"
     gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path Top/dbe_intel_demob/metadata.txt --job DBE_Test_Linux_build >$WORK_DIR/metadata.txt
     gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path gsrd_dk_si_agi027fc/ghrd_agib027r31b1e1vb.hps.jic --job DBE_Test_Linux_build >$WORK_DIR/ghrd_agib027r31b1e1vb.hps.jic
@@ -42,7 +43,7 @@ if [[ $REPLY =~ ^[Yy]$ ]];
 then
     printf "\nProgramming\n"
     quartus_pgm -c 1 -m jtag -o "pvi;$WORK_DIR/ghrd_agib027r31b1e1vb.hps.jic@2"
-    if [ $board = "intel"];
+    if [ $board = "intel" ];
     then
         python $SCRIPT_DIR/power_cycle_intel_fpga.py
     else
