@@ -142,15 +142,15 @@ class EthernetMac(Core):
       return super().read(self.ehipOffsetFrom10gBase + rdAddrOffset, rdParseOffset, rdParseWidth, rdWidth)
 
   # Need to override the write function to handle the combo of direct/indirect addressing present within the MAC based on the speed
-  def write(self, wrAddrOffset:int, wrParseOffset:int=None, wrParseWidth:int=None, wrWidth:int = None)->int:
+  def write(self, wrAddrOffset:int, wrData:int, wrWidth:int = None):
     if(wrAddrOffset>0x0 and wrAddrOffset<self.ehipBaseAddr10g):
       # Direct write
-      super().write(wrAddrOffset, wrParseOffset, wrParseWidth, wrWidth)
+      super().write(wrAddrOffset, wrData, wrWidth)
     else:
       # Indirect write
       if(not self.initDone):
         raise Exception("Cannot use indirect writes prior to initialization on the MAC.")
-      super().write(self.ehipOffsetFrom10gBase + wrAddrOffset, wrParseOffset, wrParseWidth, wrWidth)
+      super().write(self.ehipOffsetFrom10gBase + wrAddrOffset, wrData, wrWidth)
 
   # This function can only access registers reachable from direct addressing (i.e. those between byte address 0 and self.ehipBaseAddr10g)
   # Any attempt to access a register requiring indirect addressing will generate an assert from self.read(...) and self.write(...)
