@@ -9,7 +9,8 @@
 # that paritition isn't usually mounted, so first we'll need to mount it
 
 host=`hostname`
-if [ $host = "agilex7iwg43m" ]
+if [ $host = "agilex7iwg43m" ];
+then
     echo " Operating on an iwave board! "
 else
     echo " Operating on an Intel Board! "
@@ -34,7 +35,8 @@ cd /home/root/kernel_upgrades/$branch_tag
 rm -f kernel.itb
 rm -f dbe_proto_top_consts.py
 rm -f metadata.txt
-if [ $host = "agilex7iwg43m"]
+if [ $host = "agilex7iwg43m"];
+then
     rm -f ghrd_agib027r31b1e1vb.core.rbf
     gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path Top/iwave_fpga/metadata.txt --job IWAVE_Test_Linux_build >metadata.txt
     gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path iwave_som/gsrd_socfpga/agilex7_iwg43m-gsrd-images/kernel.itb --job IWAVE_Test_Linux_build >kernel.itb
