@@ -105,7 +105,7 @@ class EthernetMac(Core):
               f"--------------------------\n" + \
               f"Ethernet MAC Rate:  {self.eth_rate_gbps}G\n" + \
               f"XCVR Type           {self.xcvr_type}\n" + \
-              f"Number of Lanes:    {self.num_lanes}\n"
+              f"Number of Lanes:    {self.numLanes}\n"
     # Soft reset state
     softResetStatus = self.getSoftResetStatus()
     config += f"--------------------------\n" + \
