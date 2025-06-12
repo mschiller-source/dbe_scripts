@@ -8,6 +8,13 @@
 # On the actual SoC those need to be moved to the FAT partition on mmcblk0p1 partition
 # that paritition isn't usually mounted, so first we'll need to mount it
 
+host=`hostname`
+if [ $host = "agilex7iwg43m" ]
+    echo " Operating on an iwave board! "
+else
+    echo " Operating on an Intel Board! "
+fi
+
 if [ -z "$1" ];
 then
     echo "No Branch (or tag) is specified, using latest succesful main artifacts"
@@ -20,8 +27,6 @@ echo Using $branch_tag artifacts
 projnum=1384  # Project number of the ngvla-dbe project
 script_dir=/home/root/dbe_scripts
 
-
-
 mkdir -p /home/root/kernel_upgrades/$branch_tag
 
 echo Downloading Kernel upgrades
@@ -29,12 +34,19 @@ cd /home/root/kernel_upgrades/$branch_tag
 rm -f kernel.itb
 rm -f dbe_proto_top_consts.py
 rm -f metadata.txt
-rm -f ghrd_agib027r31b1e1vb.core.rbf
-gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path Top/dbe_intel_demob/metadata.txt --job DBE_Test_Linux_build >metadata.txt
-gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path gsrd_dk_si_agi027fc/gsrd_socfpga/agilex7_dk_si_agi027fc-gsrd-images/kernel.itb --job DBE_Test_Linux_build >kernel.itb
-gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path siriushdl/sirius_python/dbe_proto_top_consts.py --job DBE_Test_Linux_build >dbe_proto_top_consts.py
-gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path ghrd_agib027r31b1e1vb.core.rbf --job DBE_Test_Linux_build >ghrd_agib027r31b1e1vb.core.rbf 
-
+if [ $host = "agilex7iwg43m"]
+    rm -f ghrd_agib027r31b1e1vb.core.rbf
+    gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path Top/iwave_fpga/metadata.txt --job IWAVE_Test_Linux_build >metadata.txt
+    gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path iwave_som/gsrd_socfpga/agilex7_iwg43m-gsrd-images/kernel.itb --job IWAVE_Test_Linux_build >kernel.itb
+    gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path siriushdl/sirius_python/dbe_proto_top_consts.py --job IWAVE_Test_Linux_build >dbe_proto_top_consts.py
+    gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path ghrd_agib027r31b1e1vb.core.rbf  --job IWAVE_Test_Linux_build >ghrd_agib027r31b1e1vb.core.rbf 
+else
+    rm -f ghrd_agib027r31b1e1vb.core.rbf
+    gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path Top/dbe_intel_demob/metadata.txt --job DBE_Test_Linux_build >metadata.txt
+    gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path gsrd_dk_si_agi027fc/gsrd_socfpga/agilex7_dk_si_agi027fc-gsrd-images/kernel.itb --job DBE_Test_Linux_build >kernel.itb
+    gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path siriushdl/sirius_python/dbe_proto_top_consts.py --job DBE_Test_Linux_build >dbe_proto_top_consts.py
+    gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path ghrd_agib027r31b1e1vb.core.rbf --job DBE_Test_Linux_build >ghrd_agib027r31b1e1vb.core.rbf 
+fi
 echo About to Install this version
 echo -------------------------------------------------------------------
 echo -------------------------------------------------------------------
