@@ -22,7 +22,7 @@ if __name__=="__main__":
     dbeAddrBits = 20
     dbeBaseAddr = 0xF9100000
     session = MMapSession("/dev/mem", dbeAddrBits, dbeBaseAddr)
-
+    dbe = DbeFpga(session) # DbeFpga must be instantiated before LoggedObjectManager.enableDebugging(...) so the objects are registered first
 
     ##############################
     # argparse
@@ -86,8 +86,6 @@ if __name__=="__main__":
                 LoggedObjectManager.enableDebugging(LoggedObject.DEBUG_MSGS)
                 pass
           
-    # By deferring initialization of the FPGA to after the debug call, we can see debug messages that may be run during init
-    dbe = DbeFpga(session)
 
     if args.version:
         print(dbe.version.getAllInfo())
