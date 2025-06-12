@@ -12,6 +12,7 @@ from dbe_ip_utils.driver_utils.object_logging import LoggedObject
 from dbe_ip_utils.driver_utils.regs_utils import regParse, regCompile, vectorize
 import dbe_ip_utils.dbe_mmap.eth_mac_ip_adapter_consts as eth_mac_ip_adapter_mm
 import dbe_ip_utils.dbe_mmap.eth_mac_ip_regs_consts as eth_mac_mm
+from dbe_ip_utils.dbe_mmap.dbe_proto_top_consts import DBE_PROTO_TOP_ETH_MAC_IP_SIZE
 import math, random
 
 class EthernetMacIpAdapter(Core):
@@ -346,8 +347,10 @@ class EthernetMac(Core):
 
 # Mostly a container class
 # Stages inits to make sure everything is ready in the right order
-class EthernetManager:
+class EthernetManager(Core):
   def __init__(self, ethAddrOffset, fpgaWrFunction, fpgaRdFunction):
+    ethAddrBits = math.ceil(math.log(DBE_PROTO_TOP_ETH_MAC_IP_SIZE,2))
+    Core.__init__(self,ethAddrOffset, ethAddrBits, fpgaWrFunction, fpgaRdFunction)
     # Cheby doesn't produce a unique offset for blocks in the MAC IP submap -- calculate the offset based on block size
     ethMac0Offset = ethAddrOffset
     ethMac1Offset = ethMac0Offset + 2**(math.ceil(math.log(eth_mac_mm.ETH_MAC_IP_REGS_SIZE,2)))
