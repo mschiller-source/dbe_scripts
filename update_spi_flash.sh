@@ -28,7 +28,7 @@ then
 else
     echo " Getting Files Iwave Demo board "
     gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path Top/iwave_fpga/metadata.txt --job IWAVE_Test_Linux_build >$WORK_DIR/metadata.txt
-    gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path iwave_som/iwave_agib027r31b1e1vb.hps.jic --job IWAVE_Test_Linux_build >$WORK_DIR/ghrd_agib027r31b1e1vb.hps.jic
+    gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path iwave_som/pfg_gen/iwave_agilex7.hps.jic --job IWAVE_Test_Linux_build >$WORK_DIR/iwave_agilex7.hps.jic
 fi
 
 
@@ -48,7 +48,7 @@ then
         quartus_pgm -c 1 -m jtag -o "pvi;$WORK_DIR/ghrd_agib027r31b1e1vb.hps.jic@2"
         python $SCRIPT_DIR/power_cycle_intel_fpga.py
     else
-        quartus_pgm -c 1 -m jtag -o "pvi;$WORK_DIR/ghrd_agib027r31b1e1vb.hps.jic@1"
+        quartus_pgm -c 1 -m jtag -o "pvi;$WORK_DIR/iwave_agilex7.hps.jic@1"
         python $SCRIPT_DIR/power_cycle_iwave_fpga.py
     fi
     #echo Use the Power Distribution Unit to power cycle
