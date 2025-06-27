@@ -6,6 +6,7 @@ Perfect for:
 - Initial feature bring-up (i.e. prior to driver support from the product's software stack)
 - Debugging
 - Creating on-target test scenarios that would otherwise be difficult to encounter during normal operations
+- Creating complex configurations in a cocotb testbench
 
 ## Installing
 
@@ -163,7 +164,13 @@ To prevent excessive debug output, the level of debug can be customized by the c
 1. `LoggedObjects.DEBUG_CALLS` which outputs function calls made.
 2. `LoggedObjects.DEBUG_RDS_WRS` outputs help text on address and data read by and written by the block in question.
 3. `LoggedObjects.DEBUG_MSGS` outputs help text as determined by the code's author.
+
 These 3 logging levels can be enabled in a piece-wise fashion or following the convention of Python logging. 
+
+>>> [!tip]
+`LoggedObject.DEBUG_RDS_WRS` messages are helpful but cumbersome to parse on their own. 
+Try enabling `LoggedObjects.DEBUG_CALLS` as well to get the most benefit from `LoggedObject.DEBUG_RDS_WRS`.
+>>>
 
 Using `LoggedObjectManager` is the simplest way to enable debug output but also provides the least control over verbosity. 
 All classes that derive from `LoggedObject` are automatically registered with `LoggedObjectManager` when they initialize the `LoggedObject` constructor through `super().__init__(self)`. 
@@ -203,8 +210,20 @@ dbe.version.enableDebugging(LoggedObject.DEBUG_RDS_WRS)
 dbe.version.enableDebugging(LoggedObject.DEBUG_MSGS)
 ```
 
+## Integration with cocotb
 
->>> [!tip]
-`LoggedObject.DEBUG_RDS_WRS` messages are helpful but cumbersome to parse on their own. 
-Try enabling `LoggedObjects.DEBUG_CALLS` as well to get the most benefit from `LoggedObject.DEBUG_RDS_WRS`.
->>>
+Two modules provide easy entry points to use this package with cocotb: 
+1. `dbe_ip_utils.sessions.cocotb_session` contains classes that act as the interface between `dbe_ip_utils.fpgas` and cocotb. 
+Of particular interest is `CocotbAxiLiteSession` which uses the AXI bus abstractions provided by cocotb.
+2. `dbe_ip_utils.fpgas.cocotb_fpga` contains classes that acts as the interface between `dbe_ip_utils.cores` and `dbe_ip_utils.sessions`. 
+Of particular interest is `CocotbDut` which help limit the scope of the Python code touched by the testbench. 
+The `CocotbDut` constructur requires that a `Session` and a `Core` be passed in. 
+The typical method of accessing the `Core` function calls can be followed after acquiring a `CocotbDut` instance. 
+Note that `CocotbDut` stores the DUT `Core` using `self.dut` so may be accessed via `objectInstane.dut.<function call>`. 
+When preparing a `Core` for use with a `CocotbDut`, the `fpgaWrFunction` and `fpgaRdFunction` pointers must be temporarily be set to `None` since these functions are not yet available. 
+`CocotbDut` is responsible for assigning those function pointers during initialization.
+
+This allows for complex config in a testbench, cosimulation of the `dbe_ip_utils` package, and provides reusability of the `dbe_ip_utils` package.
+
+Debugging using the methods described above works as expected with a minor exception. 
+You must use `dut._log.setLevel(logging.<level>)` to initialize the logger provided by cocotb instead of `logging.basicConfig(...)`. 
