@@ -155,11 +155,13 @@ class OutputPacketizer(Core):
     self.write(self.getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_IPV4_DSCP, dscp)
 
   def configEgressPortIpSa(self, egressPortId:int, ipSa:Ipv4AddrConfig):
+    # When using asOctets, the most significant octet is element 0 and the least significant is element 3
     ipSaOctets = ipSa.asOctets()
-    self.write(self.getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_IP_SA_0, ipSaOctets[0])
-    self.write(self.getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_IP_SA_1, ipSaOctets[1])
-    self.write(self.getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_IP_SA_2, ipSaOctets[2])
-    self.write(self.getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_IP_SA_3, ipSaOctets[3])
+    # Generator address ...IP_SA_0 is in reference to the least significant octet so start with ipSaOctets[3]
+    self.write(self.getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_IP_SA_0, ipSaOctets[3])
+    self.write(self.getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_IP_SA_1, ipSaOctets[2])
+    self.write(self.getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_IP_SA_2, ipSaOctets[1])
+    self.write(self.getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_IP_SA_3, ipSaOctets[0])
 
   def configEgressPortUdpPorts(self, egressPortId:int, udpDp:int, udpSp:int):
     udpPortsReg = 0
@@ -184,7 +186,9 @@ class OutputPacketizer(Core):
     return gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_STREAM_CONFIG + (self.streamConfigAddrOffset * streamId)
 
   def configStreamIpDa(self, streamId:int, ipDa:Ipv4AddrConfig):
+    # When using asOctets, the most significant octet is element 0 and the least significant is element 3
     ipDaOctets = ipDa.asOctets()
+    # Generator address ...IP_DA_0 is in reference to the least significant octet so start with ipDaOctets[3]
     self.write(self.getStreamConfigAddrOffset(streamId) + gen_mm.ADDR_STREAM_CONFIG_STREAMS_0_STREAM_CON_0_IP_DA_0, ipDaOctets[0])
     self.write(self.getStreamConfigAddrOffset(streamId) + gen_mm.ADDR_STREAM_CONFIG_STREAMS_0_STREAM_CON_1_IP_DA_1, ipDaOctets[1])
     self.write(self.getStreamConfigAddrOffset(streamId) + gen_mm.ADDR_STREAM_CONFIG_STREAMS_0_STREAM_CON_2_IP_DA_2, ipDaOctets[2])
