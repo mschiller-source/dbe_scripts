@@ -28,7 +28,7 @@ class VlanConfig:
     return vlanInt
 
   def __str__(self):
-    return f"{self.asInt()}"
+    return f"{self.asInt():#010X}"
 
   def __int__(self):
     return self.asInt()
@@ -72,6 +72,22 @@ class EgressPortConfig:
     self.udpSp    = 0
     self.txRate   = 0
 
+  def __str__(self):
+    egrPortConfigStr = "EgressPortConfig instance\n"
+    egrPortConfigStr += f"self.portId    = {self.portId}\n"
+    egrPortConfigStr += f"self.macDa     = {self.macDa:#014X}\n"
+    egrPortConfigStr += f"self.macSa     = {self.macSa:#014X}\n"
+    egrPortConfigStr += f"self.numVlans  = {self.numVlans}\n"
+    egrPortConfigStr += f"self.vlan1     = {self.vlan1}\n"
+    egrPortConfigStr += f"self.vlan2     = {self.vlan2}\n"
+    egrPortConfigStr += f"self.etype     = {self.etype:#06X}\n"
+    egrPortConfigStr += f"self.dscp      = {self.dscp}\n"
+    egrPortConfigStr += f"self.ipv4Sa    = {self.ipv4Sa}\n"
+    egrPortConfigStr += f"self.udpDp     = {self.udpDp}\n"
+    egrPortConfigStr += f"self.udpSp     = {self.udpSp}\n"
+    egrPortConfigStr += f"self.txRate    = {self.txRate}\n"
+    return egrPortConfigStr
+
 # Container class for the DBE Output Packetizer Stream Config
 class StreamConfig:
   def __init__(self):
@@ -89,6 +105,21 @@ class StreamConfig:
   def isStreamValid(self)->bool:
     return self.streamValid
 
+  def __str__(self):
+    streamConfigStr = "StreamConfig instance\n"
+    streamConfigStr += f"self.streamValid = {self.streamValid}\n"
+    streamConfigStr += f"self.streamId    = {self.streamId}\n"
+    streamConfigStr += f"self.ipv4Da      = {self.ipv4Da}\n"
+    streamConfigStr += f"self.udpDp       = {self.udpDp}\n"
+    streamConfigStr += f"self.udpSp       = {self.udpSp}\n"
+    streamConfigStr += f"self.pktSize     = {self.pktSize}\n"
+    streamConfigStr += f"self.txRate      = {self.txRate}\n"
+    streamConfigStr += f"self.egrPortId   = {self.egrPortId}\n"
+    streamConfigStr += f"self.broadcast   = {self.broadcast}\n"
+    streamConfigStr += f"self.snoop       = {self.snoop}\n"
+    return streamConfigStr
+
+
 # Container class for all DBE Output Packetizer Config
 class OutputPacketizerConfig:
   def __init__(self):
@@ -100,6 +131,19 @@ class OutputPacketizerConfig:
 
   def addStreamConfig(self, streamConfig:StreamConfig):
     self.streamConfigs.append(streamConfig)
+
+  def __str__(self):
+    configStr = "OutputPacketizerConfig instance\n"
+    for egrPort in self.egressPortConfigs:
+      configStr += f"self.egressPortConfigs[...] = \n"
+      configStr += str(egrPort)
+
+    for stream in self.streamConfigs:
+      configStr += f"self.streamConfigs[...] = \n"
+      configStr += str(stream)
+
+    return configStr
+
 
 class OutputPacketizer(Core):
   def __init__(self, outputPacketizerAddrOffset, fpgaWrFunction, fpgaRdFunction, generatorId:int):
@@ -156,12 +200,13 @@ class OutputPacketizer(Core):
 
   def configEgressPortIpSa(self, egressPortId:int, ipSa:Ipv4AddrConfig):
     # When using asOctets, the most significant octet is element 0 and the least significant is element 3
-    ipSaOctets = ipSa.asOctets()
+    ipv4SaInt = int(ipSa)
     # Generator address ...IP_SA_0 is in reference to the least significant octet so start with ipSaOctets[3]
-    self.write(self.getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_IP_SA_0, ipSaOctets[3])
-    self.write(self.getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_IP_SA_1, ipSaOctets[2])
-    self.write(self.getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_IP_SA_2, ipSaOctets[1])
-    self.write(self.getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_IP_SA_3, ipSaOctets[0])
+    self.write(self.getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_IP_SA_0, ipv4SaInt)
+    # Addrs IP_SA_1 - IP_SA_3 only need for IPv6
+    #self.write(self.getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_IP_SA_1, ipSaOctets[2])
+    #self.write(self.getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_IP_SA_2, ipSaOctets[1])
+    #self.write(self.getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_IP_SA_3, ipSaOctets[0])
 
   def configEgressPortUdpPorts(self, egressPortId:int, udpDp:int, udpSp:int):
     udpPortsReg = 0
@@ -187,12 +232,13 @@ class OutputPacketizer(Core):
 
   def configStreamIpDa(self, streamId:int, ipDa:Ipv4AddrConfig):
     # When using asOctets, the most significant octet is element 0 and the least significant is element 3
-    ipDaOctets = ipDa.asOctets()
+    ipv4DaInt = int(ipDa)
     # Generator address ...IP_DA_0 is in reference to the least significant octet so start with ipDaOctets[3]
-    self.write(self.getStreamConfigAddrOffset(streamId) + gen_mm.ADDR_STREAM_CONFIG_STREAMS_0_STREAM_CON_0_IP_DA_0, ipDaOctets[0])
-    self.write(self.getStreamConfigAddrOffset(streamId) + gen_mm.ADDR_STREAM_CONFIG_STREAMS_0_STREAM_CON_1_IP_DA_1, ipDaOctets[1])
-    self.write(self.getStreamConfigAddrOffset(streamId) + gen_mm.ADDR_STREAM_CONFIG_STREAMS_0_STREAM_CON_2_IP_DA_2, ipDaOctets[2])
-    self.write(self.getStreamConfigAddrOffset(streamId) + gen_mm.ADDR_STREAM_CONFIG_STREAMS_0_STREAM_CON_3_IP_DA_3, ipDaOctets[3])
+    self.write(self.getStreamConfigAddrOffset(streamId) + gen_mm.ADDR_STREAM_CONFIG_STREAMS_0_STREAM_CON_0_IP_DA_0, ipv4DaInt)
+    # Addrs IP_DA_1 - IP_DA_3 only need for IPv6
+    #self.write(self.getStreamConfigAddrOffset(streamId) + gen_mm.ADDR_STREAM_CONFIG_STREAMS_0_STREAM_CON_1_IP_DA_1, ipDaOctets[1])
+    #self.write(self.getStreamConfigAddrOffset(streamId) + gen_mm.ADDR_STREAM_CONFIG_STREAMS_0_STREAM_CON_2_IP_DA_2, ipDaOctets[2])
+    #self.write(self.getStreamConfigAddrOffset(streamId) + gen_mm.ADDR_STREAM_CONFIG_STREAMS_0_STREAM_CON_3_IP_DA_3, ipDaOctets[3])
 
   def configStreamPacketSize(self, streamId:int, pktSizeBytes:int):
     pktSize = 0
@@ -249,6 +295,9 @@ class OutputPacketizer(Core):
     if(len(config.streamConfigs)>self.numStreams):
       raise Exception(f"Provided OutputPacketizerConfig contained config for {len(config.streamConfigs)} streams but the OutputPacketizer only allows up to {self.numStreams} streamas.")
 
+    self.debugMsg("Configuring Egress Ports and Streams with the following config:")
+    self.debugMsg(str(config))
+
     # Configure Egress Ports
     for egressPortConfig in config.egressPortConfigs:
       self.debugMsg(f"Starting config of Egress Port {egressPortConfig.portId}")
@@ -256,5 +305,5 @@ class OutputPacketizer(Core):
 
     # Configure Streams
     for streamConfig in config.streamConfigs:
-      self.debugMsg(f"Starting config of stream {streamConfig.streamId}")
+      self.debugMsg(f"Starting config of Stream {streamConfig.streamId}")
       self.configStream(streamConfig)
