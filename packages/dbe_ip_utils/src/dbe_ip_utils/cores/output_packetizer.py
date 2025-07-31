@@ -1,5 +1,5 @@
 ##################################################################################
-# Various classes and functions for managing Ethernet in cocotb
+# Various classes and functions for managing the DBE Output Packetizer
 ##################################################################################
 # Copyright (C) 2025 Associated Universities, Inc. Washington DC, USA. 
 # Licensed under the 3-Clause BSD License Available from: https://opensource.org/license/bsd-3-clause
@@ -8,7 +8,7 @@ from dbe_ip_utils.cores.core import Core
 from dbe_ip_utils.driver_utils.object_logging import LoggedObject
 from dbe_ip_utils.driver_utils.regs_utils import regParse, regCompile, vectorize
 import dbe_ip_utils.dbe_mmap.dbe_output_packetizer_consts as gen_mm
-import math
+import math, time
 
 # Container class for the IEEE 802.1Q VLAN structure
 class VlanConfig:
@@ -57,7 +57,7 @@ class Ipv4AddrConfig:
     return self.asInt()
 
 # Container class for the DBE Output Packetizer Egress Port Config
-class EgressPortConfig:
+class OutputPacketizerEgressPortConfig:
   def __init__(self):
     self.portId   = 0
     self.macDa    = 0
@@ -73,7 +73,7 @@ class EgressPortConfig:
     self.txRate   = 0
 
   def __str__(self):
-    egrPortConfigStr = "EgressPortConfig instance\n"
+    egrPortConfigStr = "OutputPacketizerEgressPortConfig instance\n"
     egrPortConfigStr += f"self.portId    = {self.portId}\n"
     egrPortConfigStr += f"self.macDa     = {self.macDa:#014X}\n"
     egrPortConfigStr += f"self.macSa     = {self.macSa:#014X}\n"
@@ -89,7 +89,7 @@ class EgressPortConfig:
     return egrPortConfigStr
 
 # Container class for the DBE Output Packetizer Stream Config
-class StreamConfig:
+class OutputPacketizerStreamConfig:
   def __init__(self):
     self.streamValid = False
     self.streamId    = 0
@@ -106,7 +106,7 @@ class StreamConfig:
     return self.streamValid
 
   def __str__(self):
-    streamConfigStr = "StreamConfig instance\n"
+    streamConfigStr = "OutputPacketizerStreamConfig instance\n"
     streamConfigStr += f"self.streamValid = {self.streamValid}\n"
     streamConfigStr += f"self.streamId    = {self.streamId}\n"
     streamConfigStr += f"self.ipv4Da      = {self.ipv4Da}\n"
@@ -126,10 +126,10 @@ class OutputPacketizerConfig:
     self.egressPortConfigs = []
     self.streamConfigs = []
 
-  def addEgressPortConfig(self, egressPortConfig:EgressPortConfig):
+  def addEgressPortConfig(self, egressPortConfig:OutputPacketizerEgressPortConfig):
     self.egressPortConfigs.append(egressPortConfig)
 
-  def addStreamConfig(self, streamConfig:StreamConfig):
+  def addStreamConfig(self, streamConfig:OutputPacketizerStreamConfig):
     self.streamConfigs.append(streamConfig)
 
   def __str__(self):
@@ -158,6 +158,15 @@ class OutputPacketizer(Core):
 
   def getEgressPortConfigAddrOffset(self, egressPortId:int)->int:
     return (self.egressPortConfigAddrOffset * egressPortId)
+
+  def isRunning(self)->bool:
+    return self.read(gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_GEN_STATS, gen_mm.DBE_OUTPUT_PACKETIZER_GEN_STATS_RUNNING_OFFSET, gen_mm.DBE_OUTPUT_PACKETIZER_GEN_STATS_RUNNING_WIDTH)
+
+  def enable(self):
+    self.readModifyWrite(gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_GEN_CTRL, 1, gen_mm.DBE_OUTPUT_PACKETIZER_GEN_CTRL_ENABLE_OFFSET, gen_mm.DBE_OUTPUT_PACKETIZER_GEN_CTRL_ENABLE_WIDTH, self.regWidth)
+
+  def disable(self):
+    self.readModifyWrite(gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_GEN_CTRL, 0, gen_mm.DBE_OUTPUT_PACKETIZER_GEN_CTRL_ENABLE_OFFSET, gen_mm.DBE_OUTPUT_PACKETIZER_GEN_CTRL_ENABLE_WIDTH, self.regWidth)
 
   def configEgressPortMacDa(self, egressPortId:int, macDa:int):
     macDaLo = regParse(macDa, 0, 32, 48)
@@ -217,7 +226,7 @@ class OutputPacketizer(Core):
   def configEgressPortTxRate(self, egressPortId:int, txRate:int):
     self.write(self.getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_PORT_MAX_L2_RATE, txRate)
 
-  def configEgressPort(self, egressPortConfig:EgressPortConfig):
+  def configEgressPort(self, egressPortConfig:OutputPacketizerEgressPortConfig):
     self.configEgressPortMacDa(egressPortConfig.portId, egressPortConfig.macDa)
     self.configEgressPortMacSa(egressPortConfig.portId, egressPortConfig.macSa)
     self.configEgressPortVlans(egressPortConfig.portId, egressPortConfig.numVlans, egressPortConfig.vlan1, egressPortConfig.vlan2)
@@ -246,7 +255,7 @@ class OutputPacketizer(Core):
     self.write(self.getStreamConfigAddrOffset(streamId) + gen_mm.ADDR_STREAM_CONFIG_STREAMS_0_STREAM_CON_4_PKT_SIZE, pktSize)
 
   def configStreamTxRate(self, streamId:int, txRate:int):
-    self.write(self.getStreamConfigAddrOffset(streamId) + gen_mm.ADDR_STREAM_CONFIG_STREAMS_0_STREAM_CON_5_TX_INTERVAL, txRate)
+    self.write(self.getStreamConfigAddrOffset(streamId) + gen_mm.ADDR_STREAM_CONFIG_STREAMS_0_STREAM_CON_5_TX_RATE, txRate)
 
   def configStreamEgress(self, streamId:int, egressPort:int, broadcast:bool, snoop:bool):
     egressConfig = 0
@@ -275,7 +284,7 @@ class OutputPacketizer(Core):
   def disableStream(self, streamId:int):
     self.readModifyWrite(self.getStreamConfigAddrOffset(streamId) + gen_mm.ADDR_STREAM_CONFIG_STREAMS_0_STREAM_CON_6, 0, gen_mm.STREAM_CONFIG_STREAMS_0_STREAM_CON_6_STREAM_VALID_OFFSET, gen_mm.STREAM_CONFIG_STREAMS_0_STREAM_CON_6_STREAM_VALID_WIDTH)
 
-  def configStream(self, streamConfig:StreamConfig):
+  def configStream(self, streamConfig:OutputPacketizerStreamConfig):
     self.configStreamIpDa(streamConfig.streamId, streamConfig.ipv4Da)
     self.configStreamPacketSize(streamConfig.streamId, streamConfig.pktSize)
     self.configStreamTxRate(streamConfig.streamId, streamConfig.txRate)
@@ -288,6 +297,9 @@ class OutputPacketizer(Core):
   def configAll(self, config:OutputPacketizerConfig):
     # Disable generation first
     self.debugMsg(f"Disabling DBE Output Packetizer {self.generatorId} to change configuration; Must be manually re-enabled")
+    self.disable()
+    while self.isRunning():
+      pass
 
     if(len(config.egressPortConfigs)>self.numEgressPorts):
       raise Exception(f"Provided OutputPacketizerConfig contained config for {len(config.egressPortConfigs)} egress ports but the OutputPacketizer only has {self.numEgressPorts} egress ports.")
