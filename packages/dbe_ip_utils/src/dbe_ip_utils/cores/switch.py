@@ -380,6 +380,7 @@ class Switch(Core):
         self.configLookupEntry(ingPort.ingPortId, luEntry.entryId, luEntry.egrPortId, luEntry.broadcast, luEntry.snoop)
         self.configLookupEntryValid(ingPort.ingPortId, luEntry.entryId, luEntry.valid)
 
+  # Samples stats for all configured ports
   def updatePortStats(self):
     for ip in range(self.numIngPorts):
       self.ingPortStats[ip].updatePortStats()
@@ -387,10 +388,19 @@ class Switch(Core):
     for ep in range(self.numEgrPorts):
       self.egrPortStats[ep].updatePortStats()
 
+  # clears stats for all configured ports
+  def clearPortStats(self):
+    for ip in range(self.numIngPorts):
+      self.ingPortStats[ip].clearPortStats()
+
+    for ep in range(self.numEgrPorts):
+      self.egrPortStats[ep].clearPortStats()
+
   # Returns a string containing the post recently acquired port stats.
   # If ingPortId is left blank, port stats for all ingress ports are provided.
-  # Call updatePortStats() before calling this function to refresh stats
+  # Calls updatePortStats() before calling this function to refresh stats
   def getIngPortStatsInfo(self, ingPortId:int=None)->str:
+    self.updatePortStats()
     portStatsStr = ""
     if(ingPortId==None):
       for ip in range(self.numIngPorts):
@@ -403,8 +413,9 @@ class Switch(Core):
 
   # Returns a string containing port stats.
   # If egrPortId is left blank, port stats for all egress ports are provided
-  # Call updatePortStats() before calling this function to refresh stats
+  # Calls updatePortStats() before calling this function to refresh stats
   def getEgrPortStatsInfo(self, egrPortId:int=None)->str:
+    self.updatePortStats()
     portStatsStr = ""
     if(egrPortId==None):
       for ep in range(self.numEgrPorts):

@@ -19,7 +19,7 @@ class EthernetMacIpAdapter(Core):
   def __init__(self, ethMacAddrOffset, fpgaWrFunction, fpgaRdFunction):
     ethMacAddrBits = math.ceil(math.log(eth_mac_ip_adapter_mm.ETH_MAC_IP_ADAPTER_SIZE,2))
     Core.__init__(self, ethMacAddrOffset, ethMacAddrBits, fpgaWrFunction, fpgaRdFunction, regWidth=32)
-    self.numResets = 4
+    self.numResets = 5
     self.axiResets = AxiResetController(eth_mac_ip_adapter_mm.ADDR_ETH_MAC_IP_ADAPTER_IP_RESETS, self.write, self.read, self.numResets)
 
   def enableAvalonBusByteEnablePolarityInversion(self):
@@ -107,9 +107,11 @@ class EthernetMacIpAdapter(Core):
 
 
 class EthernetMac(Core):
-  def __init__(self, ethMacAddrOffset, fpgaWrFunction, fpgaRdFunction):
+  def __init__(self, ethMacAddrOffset, fpgaWrFunction, fpgaRdFunction, ethMacId):
     ethMacAddrBits = math.ceil(math.log(eth_mac_mm.ETH_MAC_IP_REGS_SIZE,2))
     Core.__init__(self, ethMacAddrOffset, ethMacAddrBits, fpgaWrFunction, fpgaRdFunction, regWidth=32)
+
+    self.ethMacId = ethMacId
 
     # Within the MAC IP, certain registers are indirectly addressed.
     # The 10G/25G version of those registers are what reside in the cheby definitions.
@@ -212,7 +214,7 @@ class EthernetMac(Core):
       self.ehipOffsetFrom10gBase = self.ehipBaseAddr400g-self.ehipBaseAddr10g
       self.xcvrOffsetFrom25gBase = self.xcvrBaseAddr400g-self.xcvrBaseAddr25g
     else:
-      raise Exception(f"Got an unexpected rate config from Ethernet MAC; got {eth_rate_rd}")
+      raise Exception(f"Got an unexpected rate config from Ethernet MAC {self.ethMacId}; got {eth_rate_rd}")
     # Set xcvr_type
     xcvr_type_rd = regParse(rdData, eth_mac_mm.ETH_MAC_IP_REGS_GUI_OPTIONS_XCVR_TYPE_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_GUI_OPTIONS_XCVR_TYPE_WIDTH, self.regWidth)
     if(xcvr_type_rd==0):
@@ -220,7 +222,7 @@ class EthernetMac(Core):
     elif(xcvr_type_rd==0):
       self.xcvr_type = "FHT"
     else:
-      raise Exception(f"Got an unexpected xcvr_type config from Ethernet MAC; got {xcvr_type_rd}")
+      raise Exception(f"Got an unexpected xcvr_type config from Ethernet MAC {self.ethMacId}; got {xcvr_type_rd}")
     # Set numLanes
     self.numLanes = regParse(rdData, eth_mac_mm.ETH_MAC_IP_REGS_GUI_OPTIONS_NUM_LANES_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_GUI_OPTIONS_NUM_LANES_WIDTH, self.regWidth)
     self.initDone = True
@@ -230,7 +232,7 @@ class EthernetMac(Core):
     self.write(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_QHIP_SCRATCH, randomWrData)
     scratchReadData = self.read(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_QHIP_SCRATCH)
     if(scratchReadData!=randomWrData):
-      raise Exception(f"Read the incorrect data from the Ethernet MAC's scratch registers; expected {randomWrData:#0{self.regNibbles+2}X} but got {scratchReadData:#0{self.regNibbles+2}X} instead.")
+      raise Exception(f"Read the incorrect data from the Ethernet MAC {self.ethMacId}'s scratch registers; expected {randomWrData:#0{self.regNibbles+2}X} but got {scratchReadData:#0{self.regNibbles+2}X} instead.")
 
   def getSoftResetStatus(self)->list[int]:
     rdData = self.read(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_SOFT_RESET_CTRL)
@@ -241,6 +243,7 @@ class EthernetMac(Core):
     return vectorize(rdData,self.regWidth)
 
   def applyAllSoftResets(self):
+    self.debugMsg(f"Applying soft resets to Eth MAC {self.ethMacId}.")
     wrData = 0
     wrData = regCompile(wrData,1,eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_EIO_SYS_RST_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_EIO_SYS_RST_WIDTH, self.regWidth)
     wrData = regCompile(wrData,1,eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_TX_RST_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_TX_RST_WIDTH, self.regWidth)
@@ -248,6 +251,7 @@ class EthernetMac(Core):
     self.write(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_SOFT_RESET_CTRL,wrData)
 
   def removeAllSoftResets(self):
+    self.debugMsg(f"Removing soft resets from Eth MAC {self.ethMacId}.")
     wrData = 0
     wrData = regCompile(wrData,0,eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_EIO_SYS_RST_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_EIO_SYS_RST_WIDTH, self.regWidth)
     wrData = regCompile(wrData,0,eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_TX_RST_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_TX_RST_WIDTH, self.regWidth)
@@ -314,7 +318,7 @@ class EthernetMac(Core):
     config = ""
     # Config at build-time
     config += f"--------------------------\n" + \
-              f"Eth MAC IP Settings\n" + \
+              f"Eth MAC {self.ethMacId} IP Settings\n" + \
               f"--------------------------\n" + \
               f"Ethernet MAC Rate:  {self.eth_rate_gbps}G\n" + \
               f"XCVR Type           {self.xcvr_type}\n" + \
@@ -345,6 +349,56 @@ class EthernetMac(Core):
               f"RX PCS Ready:      {rxPcsReady}\n"
     return config
 
+  # Help function to read 64-bit counters prevalent in the Ethernet MAC IP.
+  # Assumes that addrHi and addrLo are registers with 32-bit width representing
+  # that most/least significant bits of a counter resepctively.
+  def _read64bitCounter(self, addrHi:int, addrLo:int)->int:
+    cntLo = self.read(addrLo)
+    cntHi = self.read(addrHi)
+    return ((cntHi<<32) + cntLo)
+
+  def clearTxStats(self):
+    self.debugMsg(f"Resetting TX stats for Eth MAC {self.ethMacId}")
+    self.readModifyWrite(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_TX_CONFIG, 1, eth_mac_mm.ETH_MAC_IP_REGS_CNTR_TX_CONFIG_RST_TX_STATS_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_CNTR_TX_CONFIG_RST_TX_STATS_WIDTH)
+    self.readModifyWrite(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_TX_CONFIG, 0, eth_mac_mm.ETH_MAC_IP_REGS_CNTR_TX_CONFIG_RST_TX_STATS_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_CNTR_TX_CONFIG_RST_TX_STATS_WIDTH)
+
+  def clearRxStats(self):
+    self.debugMsg(f"Resetting RX stats for Eth MAC {self.ethMacId}")
+    self.readModifyWrite(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_RX_CONFIG, 1, eth_mac_mm.ETH_MAC_IP_REGS_CNTR_RX_CONFIG_RST_RX_STATS_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_CNTR_RX_CONFIG_RST_RX_STATS_WIDTH)
+    self.readModifyWrite(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_RX_CONFIG, 0, eth_mac_mm.ETH_MAC_IP_REGS_CNTR_RX_CONFIG_RST_RX_STATS_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_CNTR_RX_CONFIG_RST_RX_STATS_WIDTH)
+
+  def clearAllStats(self):
+    self.clearTxStats()
+    self.clearRxStats()
+
+  def getUnicastTxCount(self)->int:
+    return self._read64bitCounter(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_TX_UCAST_DATA_OK_HI, eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_TX_UCAST_DATA_OK_LO)
+
+  def getTxStatsInfo(self)->str:
+    txStatsStr =  f"---------------------------------\n"
+    txStatsStr += f"Eth MAC {self.ethMacId} TX Stats\n"
+    txStatsStr += f"---------------------------------\n"
+    txStatsStr += f"These stats are read live which means\n"
+    txStatsStr += f"the counters continue to increment\n"
+    txStatsStr += f"as this function executes.\n"
+    txStatsStr += f"---------------------------------\n"
+    txStatsStr += f"TX PKts: {self.getUnicastTxCount()}\n"
+    return txStatsStr
+
+  def getUnicastRxCount(self)->int:
+    return self._read64bitCounter(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_RX_UCAST_DATA_OK_HI, eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_RX_UCAST_DATA_OK_LO)
+
+  def getRxStatsInfo(self)->str:
+    rxStatsStr =  f"---------------------------------\n"
+    rxStatsStr += f"Eth MAC {self.ethMacId} RX Stats\n"
+    rxStatsStr += f"---------------------------------\n"
+    rxStatsStr += f"These stats are read live which means\n"
+    rxStatsStr += f"the counters continue to increment\n"
+    rxStatsStr += f"as this function executes.\n"
+    rxStatsStr += f"---------------------------------\n"
+    rxStatsStr += f"RX PKts: {self.getUnicastRxCount()}\n"
+    return rxStatsStr
+
 # Mostly a container class
 # Stages inits to make sure everything is ready in the right order
 class EthernetManager(Core):
@@ -352,18 +406,21 @@ class EthernetManager(Core):
     ethAddrBits = math.ceil(math.log(DBE_PROTO_TOP_ETH_MAC_IP_SIZE,2))
     Core.__init__(self,ethAddrOffset, ethAddrBits, fpgaWrFunction, fpgaRdFunction)
     # Cheby doesn't produce a unique offset for blocks in the MAC IP submap -- calculate the offset based on block size
-    ethMac0Offset = ethAddrOffset
-    ethMac1Offset = ethMac0Offset + 2**(math.ceil(math.log(eth_mac_mm.ETH_MAC_IP_REGS_SIZE,2)))
-    ethMacIpAdapter0Offset = ethMac1Offset + 2**(math.ceil(math.log(eth_mac_mm.ETH_MAC_IP_REGS_SIZE,2)))
-    ethMacIpAdapter1Offset = ethMacIpAdapter0Offset + 2**(math.ceil(math.log(eth_mac_ip_adapter_mm.ETH_MAC_IP_ADAPTER_SIZE,2)))
+    self.num_external_eth_macs = 2
+    ethMacOffset = [None] * self.num_external_eth_macs
+    ethMacOffset[0] = ethAddrOffset
+    ethMacOffset[1] = ethMacOffset[0] + 2**(math.ceil(math.log(eth_mac_mm.ETH_MAC_IP_REGS_SIZE,2)))
+
+    ethMacIpAdapterOffset = [None] * self.num_external_eth_macs
+    ethMacIpAdapterOffset[0] = ethMacOffset[1] + 2**(math.ceil(math.log(eth_mac_mm.ETH_MAC_IP_REGS_SIZE,2)))
+    ethMacIpAdapterOffset[1] = ethMacIpAdapterOffset[0] + 2**(math.ceil(math.log(eth_mac_ip_adapter_mm.ETH_MAC_IP_ADAPTER_SIZE,2)))
     
     # Need to instantiate the IP Adapters first to take the Ethernet MACs out of reset FIRST
     # Otherwise, when the MAC code is initialized via the constructor, the reads to the config reg will fail and reboot the board
-    self.ethMacIpAdapter0 = EthernetMacIpAdapter(ethMacIpAdapter0Offset, fpgaWrFunction, fpgaRdFunction)
-    self.ethMacIpAdapter1 = EthernetMacIpAdapter(ethMacIpAdapter1Offset, fpgaWrFunction, fpgaRdFunction)
-    self.ethMacIpAdapter0.axiResets.releaseAllResets()
-    self.ethMacIpAdapter1.axiResets.releaseAllResets()
-
-    # Now it is safe to instantiate the Ethernet MACs
-    self.ethMac0 = EthernetMac(ethMac0Offset, fpgaWrFunction, fpgaRdFunction)
-    self.ethMac1 = EthernetMac(ethMac1Offset, fpgaWrFunction, fpgaRdFunction)
+    self.ethMacIpAdapter = [None] * self.num_external_eth_macs
+    self.ethMac = [None] * self.num_external_eth_macs
+    for macId in range(self.num_external_eth_macs):
+      self.ethMacIpAdapter[macId] = EthernetMacIpAdapter(ethMacIpAdapterOffset[macId], fpgaWrFunction, fpgaRdFunction)
+      self.ethMacIpAdapter[macId].axiResets.releaseAllResets()
+      # Now it is safe to instantiate the Ethernet MACs
+      self.ethMac[macId] = EthernetMac(ethMacOffset[macId], fpgaWrFunction, fpgaRdFunction)
