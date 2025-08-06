@@ -175,17 +175,21 @@ if __name__=="__main__":
     parser.add_argument("-s", "--Status_Jesd", nargs=2, help = "Print JESD Status, takes 2 positional parameters <jesd_port> <reset_status_regs> ")
     # Ethernet MAC commands
     parser.add_argument("--eth_mac_status", type=int, choices=range(0,C_NUM_ETH_MACS), help = "Print Eth MAC Status")
-    parser.add_argument("--enable_eth_mac_loopback", type=int, choices=range(0,C_NUM_ETH_MACS), help = "Enables the loopback in the selected Ethernet MAC")
-    parser.add_argument("--disable_eth_mac_loopback", type=int, choices=range(0,C_NUM_ETH_MACS), help = "Disables the loopback in the selected Ethernet MAC")
+    parser.add_argument("--eth_mac_loopback_enable", type=int, choices=range(0,C_NUM_ETH_MACS), help = "Enables the loopback in the selected Ethernet MAC")
+    parser.add_argument("--eth_mac_loopback_disable", type=int, choices=range(0,C_NUM_ETH_MACS), help = "Disables the loopback in the selected Ethernet MAC")
+    parser.add_argument("--eth_xcvrs_loopback_enable", type=int, choices=range(0,C_NUM_ETH_MACS), help = "Enables the loopback in the XCVRs of the selected Ethernet MAC")
+    parser.add_argument("--eth_xcvrs_loopback_disable", type=int, choices=range(0,C_NUM_ETH_MACS), help = "Disables the loopback in the XCVRs of the selected Ethernet MAC")
     parser.add_argument("--eth_mac_tx_stats", type=int, choices=range(0,C_NUM_ETH_MACS), help = "Prints TX counters for the selected Ethernet MAC")
     parser.add_argument("--eth_mac_rx_stats", type=int, choices=range(0,C_NUM_ETH_MACS), help = "Prints RX counters for the selected Ethernet MAC")
     parser.add_argument("--eth_mac_clear_tx_stats", type=int, choices=range(0,C_NUM_ETH_MACS), help = "Clears all TX counters for the selected Ethernet MAC")
     parser.add_argument("--eth_mac_clear_rx_stats", type=int, choices=range(0,C_NUM_ETH_MACS), help = "Clears all RX counters for the selected Ethernet MAC")
     parser.add_argument("--eth_mac_clear_all_stats", type=int, choices=range(0,C_NUM_ETH_MACS), help = "Clears all TX and RX counters for the selected Ethernet MAC")
+    parser.add_argument("--eth_mac_read", nargs=2, help="Read 32 bits from the selected Ethernet MAC address space using 2 positional parameters <macID> <0x[addrOffset]>")
+    parser.add_argument("--eth_mac_write", nargs=3, help="Write 32 bits to the selected Ethernet MAC address space using 3 positional parameters <macID> <0x[addrOffset]> <0x[wrData]>")
     # DBE Output Packetizer commands
     parser.add_argument("--gen_basic_config", nargs=2, help = "Programs the selected DBE Output Packetizer with a pre-determined configuration; takes 2 positional parameters <genId> <numGenStreams which MUST be an even number>")
-    parser.add_argument("--enable_gen", type=int, choices=range(0,C_NUM_GENS), help = "Enables packet generation in the selected DBE Output Packetizer")
-    parser.add_argument("--disable_gen", type=int, choices=range(0,C_NUM_GENS), help = "Disables packet generation in the selected DBE Output Packetizer")
+    parser.add_argument("--gen_enable", type=int, choices=range(0,C_NUM_GENS), help = "Enables packet generation in the selected DBE Output Packetizer")
+    parser.add_argument("--gen_disable", type=int, choices=range(0,C_NUM_GENS), help = "Disables packet generation in the selected DBE Output Packetizer")
     # DBE switch commands
     parser.add_argument("--switch_basic_config", action='store_true', help = "Programs a pre-determined configuration for the DBE switch (see code for details)")
     parser.add_argument("--switch_ing_stats", type=int, choices=range(0,C_NUM_SWITCH_PORTS), help = "Prints counters for the selected switch ingress port")
@@ -267,17 +271,17 @@ if __name__=="__main__":
         resetSatus = dbe.clockChecker.axiResets.getAllResetStatus()
         print(f"Clock Checker Reset Status (post-release): {resetSatus:#0{dbe.clockChecker.axiResets.regNibbles + 2}X}")
         # Eth MAC IP Adapter 0
-        resetSatus = dbe.eth.ethMacIpAdapter0.axiResets.getAllResetStatus()
-        print(f"Eth MAC IP Adapter 0 Reset Status (pre-release): {resetSatus:#0{dbe.eth.ethMacIpAdapter0.axiResets.regNibbles + 2}X}")
-        dbe.eth.ethMacIpAdapter0.axiResets.releaseAllResets()
-        resetSatus = dbe.eth.ethMacIpAdapter0.axiResets.getAllResetStatus()
-        print(f"Eth MAC IP Adapter 0 Reset Status (post-release): {resetSatus:#0{dbe.eth.ethMacIpAdapter0.axiResets.regNibbles + 2}X}")
+        resetSatus = dbe.eth.ethMacIpAdapter[0].axiResets.getAllResetStatus()
+        print(f"Eth MAC IP Adapter 0 Reset Status (pre-release): {resetSatus:#0{dbe.eth.ethMacIpAdapter[0].axiResets.regNibbles + 2}X}")
+        dbe.eth.ethMacIpAdapter[0].axiResets.releaseAllResets()
+        resetSatus = dbe.eth.ethMacIpAdapter[0].axiResets.getAllResetStatus()
+        print(f"Eth MAC IP Adapter 0 Reset Status (post-release): {resetSatus:#0{dbe.eth.ethMacIpAdapter[0].axiResets.regNibbles + 2}X}")
         # Eth MAC IP Adapter 1
-        resetSatus = dbe.eth.ethMacIpAdapter1.axiResets.getAllResetStatus()
-        print(f"Eth MAC IP Adapter 1 Reset Status (pre-release): {resetSatus:#0{dbe.eth.ethMacIpAdapter1.axiResets.regNibbles + 2}X}")
-        dbe.eth.ethMacIpAdapter1.axiResets.releaseAllResets()
-        resetSatus = dbe.eth.ethMacIpAdapter1.axiResets.getAllResetStatus()
-        print(f"Eth MAC IP Adapter 1 Reset Status (post-release): {resetSatus:#0{dbe.eth.ethMacIpAdapter1.axiResets.regNibbles + 2}X}")
+        resetSatus = dbe.eth.ethMacIpAdapter[1].axiResets.getAllResetStatus()
+        print(f"Eth MAC IP Adapter 1 Reset Status (pre-release): {resetSatus:#0{dbe.eth.ethMacIpAdapter[1].axiResets.regNibbles + 2}X}")
+        dbe.eth.ethMacIpAdapter[1].axiResets.releaseAllResets()
+        resetSatus = dbe.eth.ethMacIpAdapter[1].axiResets.getAllResetStatus()
+        print(f"Eth MAC IP Adapter 1 Reset Status (post-release): {resetSatus:#0{dbe.eth.ethMacIpAdapter[1].axiResets.regNibbles + 2}X}")
         valid_arg=True
 
     if args.clocks:
@@ -335,14 +339,24 @@ if __name__=="__main__":
             print(str(e))
         valid_arg=True
 
-    if (args.enable_eth_mac_loopback!=None):
-        macId = int(args.enable_eth_mac_loopback)
+    if (args.eth_mac_loopback_enable!=None):
+        macId = int(args.eth_mac_loopback_enable)
         dbe.eth.ethMac[macId].enableMacLoopback()
         valid_arg=True
 
-    if (args.disable_eth_mac_loopback!=None):
-        macId = int(args.disable_eth_mac_loopback)
+    if (args.eth_mac_loopback_disable!=None):
+        macId = int(args.eth_mac_loopback_disable)
         dbe.eth.ethMac[macId].disableMacLoopback()
+        valid_arg=True
+
+    if (args.eth_xcvrs_loopback_enable!=None):
+        macId = int(args.eth_xcvrs_loopback_enable)
+        dbe.eth.ethMac[macId].enableAllXcvrLoopbacks()
+        valid_arg=True
+
+    if (args.eth_xcvrs_loopback_disable!=None):
+        macId = int(args.eth_xcvrs_loopback_disable)
+        dbe.eth.ethMac[macId].disableAllXcvrLoopbacks()
         valid_arg=True
 
     if (args.eth_mac_tx_stats!=None):
@@ -373,6 +387,27 @@ if __name__=="__main__":
         print(f"All stats cleared for Ethernet MAC {macId}")
         valid_arg=True
 
+    if (args.eth_mac_read!=None):
+        macId = int(args.eth_mac_read[0])
+        rdAddrOffset = int(args.eth_mac_read[1], 16)
+        try:
+            rdData = dbe.eth.ethMac[macId].read(rdAddrOffset)
+            print(f"Eth Mac {macId} rd @ {rdAddrOffset:#06X} = {rdData:#010X}")
+        except Exception as e:
+            print(str(e))
+        valid_arg=True
+
+    if (args.eth_mac_write!=None):
+        macId = int(args.eth_mac_write[0])
+        wrAddrOffset = int(args.eth_mac_write[1], 16)
+        wrData = int(args.eth_mac_write[2], 16)
+        try:
+            dbe.eth.ethMac[macId].write(wrAddrOffset, wrData)
+            print(f"Eth Mac {macId} wr @ {wrAddrOffset:#06X} = {wrData:#010X}")
+        except Exception as e:
+            print(str(e))
+        valid_arg=True
+
     ##########################################################
     ##########################################################
     # DBE Output Packetizer args
@@ -394,8 +429,8 @@ if __name__=="__main__":
         valid_arg=True
           
 
-    if (args.enable_gen!=None):
-        genId = int(args.enable_gen)
+    if (args.gen_enable!=None):
+        genId = int(args.gen_enable)
         try:
             dbe.outputPacketizer[genId].enable()
             print(f"Output packetizer {genId} enabled")
@@ -403,8 +438,8 @@ if __name__=="__main__":
             raise Exception(f"DBE FPGA currently only implements {len(dbe.outputPacketizer)} Output packetizer; Output Packetizer with genId={genId} currently unsupported.")
         valid_arg=True
 
-    if (args.disable_gen!=None):
-        genId = int(args.disable_gen)
+    if (args.gen_disable!=None):
+        genId = int(args.gen_disable)
         try:
             dbe.outputPacketizer[genId].disable()
             print(f"Output packetizer {genId} disabled")
@@ -418,7 +453,7 @@ if __name__=="__main__":
     ##########################################################
     ##########################################################
 
-    if(args.switch_basic_config!=None):
+    if(args.switch_basic_config):
         numSwitchStreams = int(args.switch_basic_config)
         basicSwitchConfig = getBasicSwitchConfig(numSwitchStreams)
         dbe.switch.configAll(basicSwitchConfig)
@@ -452,7 +487,7 @@ if __name__=="__main__":
             raise Exception(f"The DBE Switch currently only implements {C_NUM_SWITCH_PORTS} egress port(s); Switch egress port with egrPortId={egrPortId} currently unsupported.")
         valid_arg=True
 
-    if (args.switch_clear_all_stats!=None):
+    if (args.switch_clear_all_stats):
         dbe.switch.clearPortStats()
         print(f"All stats cleared for DBE Switch")
         valid_arg=True

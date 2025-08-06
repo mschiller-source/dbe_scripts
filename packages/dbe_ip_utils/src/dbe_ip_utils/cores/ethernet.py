@@ -357,10 +357,26 @@ class EthernetMac(Core):
     cntHi = self.read(addrHi)
     return ((cntHi<<32) + cntLo)
 
+  def freezeTxStats(self):
+    self.debugMsg(f"Freezing the TX stats for Eth MAC {self.ethMacId} which internally clears them.")
+    self.readModifyWrite(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CONFIG_CTRL, 1, eth_mac_mm.ETH_MAC_IP_REGS_CONFIG_CTRL_TX_SHADOW_REQ_OFFSET,  eth_mac_mm.ETH_MAC_IP_REGS_CONFIG_CTRL_TX_SHADOW_REQ_WIDTH) 
+
+  def unfreezeTxStats(self):
+    self.debugMsg(f"Unfreezing the TX stats for Eth MAC {self.ethMacId}")
+    self.readModifyWrite(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CONFIG_CTRL, 0, eth_mac_mm.ETH_MAC_IP_REGS_CONFIG_CTRL_TX_SHADOW_REQ_OFFSET,  eth_mac_mm.ETH_MAC_IP_REGS_CONFIG_CTRL_TX_SHADOW_REQ_WIDTH) 
+
   def clearTxStats(self):
     self.debugMsg(f"Resetting TX stats for Eth MAC {self.ethMacId}")
     self.readModifyWrite(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_TX_CONFIG, 1, eth_mac_mm.ETH_MAC_IP_REGS_CNTR_TX_CONFIG_RST_TX_STATS_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_CNTR_TX_CONFIG_RST_TX_STATS_WIDTH)
     self.readModifyWrite(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_TX_CONFIG, 0, eth_mac_mm.ETH_MAC_IP_REGS_CNTR_TX_CONFIG_RST_TX_STATS_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_CNTR_TX_CONFIG_RST_TX_STATS_WIDTH)
+
+  def freezeRxStats(self):
+    self.debugMsg(f"Freezing the RX stats for Eth MAC {self.ethMacId} which internally clears them.")
+    self.readModifyWrite(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CONFIG_CTRL, 1, eth_mac_mm.ETH_MAC_IP_REGS_CONFIG_CTRL_RX_SHADOW_REQ_OFFSET,  eth_mac_mm.ETH_MAC_IP_REGS_CONFIG_CTRL_RX_SHADOW_REQ_WIDTH) 
+
+  def unfreezeRxStats(self):
+    self.debugMsg(f"Unfreezing the RX stats for Eth MAC {self.ethMacId}")
+    self.readModifyWrite(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CONFIG_CTRL, 0, eth_mac_mm.ETH_MAC_IP_REGS_CONFIG_CTRL_RX_SHADOW_REQ_OFFSET,  eth_mac_mm.ETH_MAC_IP_REGS_CONFIG_CTRL_RX_SHADOW_REQ_WIDTH) 
 
   def clearRxStats(self):
     self.debugMsg(f"Resetting RX stats for Eth MAC {self.ethMacId}")
@@ -371,10 +387,14 @@ class EthernetMac(Core):
     self.clearTxStats()
     self.clearRxStats()
 
+  def getTxCount1519BytesToMaxBytes(self)->int:
+    return self._read64bitCounter(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_TX_1519B_TO_MAXB_HI, eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_TX_1519B_TO_MAXB_LO)
+
   def getUnicastTxCount(self)->int:
     return self._read64bitCounter(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_TX_UCAST_DATA_OK_HI, eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_TX_UCAST_DATA_OK_LO)
 
   def getTxStatsInfo(self)->str:
+    self.freezeTxStats()
     txStatsStr =  f"---------------------------------\n"
     txStatsStr += f"Eth MAC {self.ethMacId} TX Stats\n"
     txStatsStr += f"---------------------------------\n"
@@ -382,13 +402,19 @@ class EthernetMac(Core):
     txStatsStr += f"the counters continue to increment\n"
     txStatsStr += f"as this function executes.\n"
     txStatsStr += f"---------------------------------\n"
-    txStatsStr += f"TX PKts: {self.getUnicastTxCount()}\n"
+    txStatsStr += f"TX PKts (1519 Bytes to Max): {self.getTxCount1519BytesToMaxBytes()}\n"
+    txStatsStr += f"TX PKts (unicast):           {self.getUnicastTxCount()}\n"
+    self.unfreezeTxStats()
     return txStatsStr
+
+  def getRxCount1519BytesToMaxBytes(self)->int:
+    return self._read64bitCounter(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_RX_1519B_TO_MAXB_HI, eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_RX_1519B_TO_MAXB_LO)
 
   def getUnicastRxCount(self)->int:
     return self._read64bitCounter(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_RX_UCAST_DATA_OK_HI, eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_RX_UCAST_DATA_OK_LO)
 
   def getRxStatsInfo(self)->str:
+    self.freezeRxStats()
     rxStatsStr =  f"---------------------------------\n"
     rxStatsStr += f"Eth MAC {self.ethMacId} RX Stats\n"
     rxStatsStr += f"---------------------------------\n"
@@ -396,7 +422,9 @@ class EthernetMac(Core):
     rxStatsStr += f"the counters continue to increment\n"
     rxStatsStr += f"as this function executes.\n"
     rxStatsStr += f"---------------------------------\n"
-    rxStatsStr += f"RX PKts: {self.getUnicastRxCount()}\n"
+    rxStatsStr += f"RX PKts (1519 Bytes to Max): {self.getRxCount1519BytesToMaxBytes()}\n"
+    rxStatsStr += f"RX PKts (unicast):           {self.getUnicastRxCount()}\n"
+    self.unfreezeRxStats()
     return rxStatsStr
 
 # Mostly a container class
@@ -423,4 +451,4 @@ class EthernetManager(Core):
       self.ethMacIpAdapter[macId] = EthernetMacIpAdapter(ethMacIpAdapterOffset[macId], fpgaWrFunction, fpgaRdFunction)
       self.ethMacIpAdapter[macId].axiResets.releaseAllResets()
       # Now it is safe to instantiate the Ethernet MACs
-      self.ethMac[macId] = EthernetMac(ethMacOffset[macId], fpgaWrFunction, fpgaRdFunction)
+      self.ethMac[macId] = EthernetMac(ethMacOffset[macId], fpgaWrFunction, fpgaRdFunction, macId)
