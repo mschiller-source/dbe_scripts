@@ -66,10 +66,11 @@ class ConsoleFormatter:
   # this function dynamically generates a wrapper function that can be singularly called
   # by continouslyUpdate(...).
   # 
-  # This function accepts a dictionary wherein the key is a function pointer and the 
-  # entry is a **kwargs-style dictionary of arguments for that function.
+  # This function accepts a list of tuples wherein the tuple contains:
+  #   0: A function pointer
+  #   1: A **kwargs-style dictionary of arguments for that function.
   #
-  # This function assumes that the arguments to any provide functions does not need to
+  # This function assumes that the arguments to any provided functions do not need to
   # be updated iteratively or dynamically as these functions are continually called with
   # the arguments provided in a static fashion.
   # 
@@ -83,17 +84,18 @@ class ConsoleFormatter:
   #     return elapsedTimeStr
   #
   #   # Dictionary with function as the key and **kwargs as the contents
-  #   funcDict = {}
-  #   funcDict[getTimeOfDay] = {}
-  #   funcDict[getElapsedTime] = {"startTime": time.time()}
-  #   aggregateOutputFunction = aggregateStringOutputFunctions(funcDict)
+  #   funcList = []
+  #   funcList.append((getTimeOfDay, {}))
+  #   funcList.append((getElapsedTime, {"startTime": time.time()}))
+  #   aggregateOutputFunction = ConsoleFormatter.aggregateStringOutputFunctions(funcList)
   #   print(aggregateOutputFunction())
   @classmethod
-  def aggregateStringOutputFunctions(cls, funcDict:dict[Callable[[Any], str], dict[str, Any]])->Callable[[], str]:
+  def aggregateStringOutputFunctions(cls, funcList:list[tuple[Callable[[Any], str], dict[str, Any]]])->Callable[[], str]:
     def aggregateFunction()->str:
       outputStr = ""
-      for func in funcDict:
-        outputStr += func(**funcDict[func])
+      for index in range(len(funcList)):
+        (func, args) = funcList[index]
+        outputStr += func(**args)
       return outputStr
     return aggregateFunction
 

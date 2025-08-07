@@ -131,7 +131,7 @@ class SwitchStats(Core):
 
     self.waitPreOpReady()
 
-    eth_stats_ctrl = regCompile(eth_stats_ctrl, 1, switch_mm.DBE_SWITCH_ING_PORTS_0_ETH_STATS_CTRL_STATS_REQ_SAMPLE_OFFSET, switch_mm.DBE_SWITCH_ING_PORTS_0_ETH_STATS_CTRL_STATS_REQ_SAMPLE_WIDTH,self.regWidth)
+    eth_stats_ctrl = regCompile(eth_stats_ctrl, 1, switch_mm.DBE_SWITCH_ING_PORTS_0_ETH_STATS_CTRL_STATS_REQ_CLEAR_OFFSET, switch_mm.DBE_SWITCH_ING_PORTS_0_ETH_STATS_CTRL_STATS_REQ_CLEAR_WIDTH,self.regWidth)
     self.write(self.getPortAddrOffset(switch_mm.ADDR_DBE_SWITCH_ING_PORTS_0_ETH_STATS_CTRL), eth_stats_ctrl)
 
     self.waitOpDone()
