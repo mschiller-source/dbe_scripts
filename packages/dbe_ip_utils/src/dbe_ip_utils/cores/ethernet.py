@@ -31,6 +31,31 @@ class EthernetMacIpAdapter(Core):
   def getAvalonBusByteEnablePolarityInversion(self):
     return self.read(eth_mac_ip_adapter_mm.ADDR_ETH_MAC_IP_ADAPTER_AVL_BUS_CTRL, eth_mac_ip_adapter_mm.ETH_MAC_IP_ADAPTER_AVL_BUS_CTRL_AVL_BYTE_EN_INV_OFFSET, eth_mac_ip_adapter_mm.ETH_MAC_IP_ADAPTER_AVL_BUS_CTRL_AVL_BYTE_EN_INV_WIDTH)
 
+  # Useful when making a configuration from the regs which often require a hard reset to execute
+  def applyHardResetEthernetMacIpDatapath(self):
+    # Notably don't reset the reconfig AXI IF
+    # Reset 1 = MAC IP arst_n
+    # Reset 2 = MAC IP tx_arst_n
+    # Reset 3 = MAC IP rx_arst_n
+    self.axiResets.applyReset(1)
+    self.axiResets.applyReset(2)
+    self.axiResets.applyReset(3)
+
+  def releaseHardResetEthernetMacIpDatapath(self):
+    # Notably the reconfig AXI IF was not reset
+    # Reset 1 = MAC IP arst_n
+    # Reset 2 = MAC IP tx_arst_n
+    # Reset 3 = MAC IP rx_arst_n
+    self.axiResets.releaseReset(1)
+    self.axiResets.releaseReset(2)
+    self.axiResets.releaseReset(3)
+
+  # Enables both the TX and RX function to attached Ethernet MAC IP
+  # Not currently possible to disable the port since the logic doesn't disable
+  # on a packet boundary. Doing so could corrupt the MAC.
+  def enableMacPort(self):
+    self.write(eth_mac_ip_adapter_mm.ADDR_ETH_MAC_IP_ADAPTER_DATA_PATH_CTRL,3)
+  
   # Returns a list of ints; one for each reset ACK monitored by this core
   #   resetAckN[0] --> global reset ack_n
   #   resetAckN[1] --> tx reset ack_n
@@ -450,5 +475,6 @@ class EthernetManager(Core):
     for macId in range(self.num_external_eth_macs):
       self.ethMacIpAdapter[macId] = EthernetMacIpAdapter(ethMacIpAdapterOffset[macId], fpgaWrFunction, fpgaRdFunction)
       self.ethMacIpAdapter[macId].axiResets.releaseAllResets()
+      self.ethMacIpAdapter[macId].enableMacPort()
       # Now it is safe to instantiate the Ethernet MACs
       self.ethMac[macId] = EthernetMac(ethMacOffset[macId], fpgaWrFunction, fpgaRdFunction, macId)

@@ -399,8 +399,8 @@ class Switch(Core):
   # Returns a string containing the post recently acquired port stats.
   # If ingPortId is left blank, port stats for all ingress ports are provided.
   # Calls updatePortStats() before calling this function to refresh stats
-  def getIngPortStatsInfo(self, ingPortId:int=None)->str:
-    self.updatePortStats()
+  def getIngPortStatsInfo(self, ingPortId:int=None, refresh:bool=True)->str:
+    if refresh: self.updatePortStats()
     portStatsStr = ""
     if(ingPortId==None):
       for ip in range(self.numIngPorts):
@@ -414,8 +414,8 @@ class Switch(Core):
   # Returns a string containing port stats.
   # If egrPortId is left blank, port stats for all egress ports are provided
   # Calls updatePortStats() before calling this function to refresh stats
-  def getEgrPortStatsInfo(self, egrPortId:int=None)->str:
-    self.updatePortStats()
+  def getEgrPortStatsInfo(self, egrPortId:int=None, refresh:bool=True)->str:
+    if refresh: self.updatePortStats()
     portStatsStr = ""
     if(egrPortId==None):
       for ep in range(self.numEgrPorts):

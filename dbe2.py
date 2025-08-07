@@ -76,7 +76,7 @@ def getBasicGenConfig(genId:int, numGenStreams:int)->OutputPacketizerConfig:
             else:
                 # Zero out the stream config
                 basicGenConfig.streamConfigs[stream].streamValid          = 0
-                basicGenConfig.streamConfigs[stream].streamId             = 0
+                basicGenConfig.streamConfigs[stream].streamId             = stream
                 basicGenConfig.streamConfigs[stream].ipv4Da.ipAddrStr     = f"0.0.0.0"
                 basicGenConfig.streamConfigs[stream].udpDp                = 0
                 basicGenConfig.streamConfigs[stream].udpSp                = 0
@@ -120,7 +120,7 @@ def getBasicSwitchConfig(numSwitchStreams:int)->OutputPacketizerConfig:
         if(index<numSwitchStreams):
             basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[index].valid     = 1
             basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[index].entryId   = index
-            basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[index].egrPortId = 1
+            basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[index].egrPortId = 0
             basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[index].broadcast = 0
             basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[index].snoop     = 0
         else:
@@ -191,14 +191,17 @@ if __name__=="__main__":
     parser.add_argument("--gen_enable", type=int, choices=range(0,C_NUM_GENS), help = "Enables packet generation in the selected DBE Output Packetizer")
     parser.add_argument("--gen_disable", type=int, choices=range(0,C_NUM_GENS), help = "Disables packet generation in the selected DBE Output Packetizer")
     # DBE switch commands
-    parser.add_argument("--switch_basic_config", action='store_true', help = "Programs a pre-determined configuration for the DBE switch (see code for details)")
+    parser.add_argument("--switch_basic_config", type=int, choices=range(0,C_MAX_NUM_STREAMS), help = "Programs a pre-determined configuration for the DBE switch (see code for details)")
     parser.add_argument("--switch_ing_stats", type=int, choices=range(0,C_NUM_SWITCH_PORTS), help = "Prints counters for the selected switch ingress port")
     parser.add_argument("--switch_egr_stats", type=int, choices=range(0,C_NUM_SWITCH_PORTS), help = "Prints counters for the selected switch ingress port")
     parser.add_argument("--switch_clear_ing_stats", type=int, choices=range(0,C_NUM_SWITCH_PORTS), help = "Clears all ingress stats for the selected switch ingress port")
     parser.add_argument("--switch_clear_egr_stats", type=int, choices=range(0,C_NUM_SWITCH_PORTS), help = "Clears all egress stats for the selected switch egress port")
     parser.add_argument("--switch_clear_all_stats", action='store_true', help = "Clears all stats for all ingress and egress ports")
+    # High-level commands (wrappers for complex operations)
+    parser.add_argument("--data_path_go", type=int, choices=range(0,C_MAX_NUM_STREAMS), help = "Programs a pre-determined configuration for the entire data path and starts the packet generators")
+    parser.add_argument("--poll_data_path_stats", action='store_true', help = "Polls all relevant dat path stats")
     # Supplemental commands
-    debugChoices = ["DEBUG_CALLS", "DEBUG_RDS_WRS", "DEBUG_MSGS"]
+    debugChoices = ["DEBUG_CALLS", "DEBUG_RDS_WRS", "DEBUG_MSGS", "ALL"]
     parser.add_argument("--debug", nargs="+", type=str, choices=debugChoices, help="Optionally run selected command(s) at specified level of debug enabled") 
     parser.add_argument("--live", nargs="?", type=int, help="Optionally run selected stats command(s) using live updates every <seconds>") 
 
@@ -215,7 +218,7 @@ if __name__=="__main__":
     if args.debug!=None:
         logging.basicConfig(level=logging.INFO)
         for arg in args.debug:
-            if(arg == "DEBUG_CALLS"):
+            if(arg == "DEBUG_CALLS" or arg == "ALL"):
                 # Two options for debugging:
                 #   1. Enable debugging for all LoggedObjects which were automatically registered with the LoggedObjectManager:
                 #
@@ -229,7 +232,7 @@ if __name__=="__main__":
                 LoggedObjectManager.enableDebugging(LoggedObject.DEBUG_CALLS)
                 pass
 
-            if(arg == "DEBUG_RDS_WRS"):
+            if(arg == "DEBUG_RDS_WRS" or arg == "ALL"):
                 # Two options for debugging:
                 #   1. Enable debugging for all LoggedObjects which were automatically registered with the LoggedObjectManager:
                 #
@@ -243,7 +246,7 @@ if __name__=="__main__":
                 LoggedObjectManager.enableDebugging(LoggedObject.DEBUG_RDS_WRS)
                 pass
 
-            if(arg == "DEBUG_MSGS"):
+            if(arg == "DEBUG_MSGS" or arg == "ALL"):
                 # Two options for debugging:
                 #   1. Enable debugging for all LoggedObjects which were automatically registered with the LoggedObjectManager:
                 #
@@ -341,22 +344,32 @@ if __name__=="__main__":
 
     if (args.eth_mac_loopback_enable!=None):
         macId = int(args.eth_mac_loopback_enable)
+        dbe.eth.ethMacIpAdapter[macId].applyHardResetEthernetMacIpDatapath()
         dbe.eth.ethMac[macId].enableMacLoopback()
+        dbe.eth.ethMacIpAdapter[macId].releaseHardResetEthernetMacIpDatapath()
         valid_arg=True
 
     if (args.eth_mac_loopback_disable!=None):
         macId = int(args.eth_mac_loopback_disable)
+        dbe.eth.ethMacIpAdapter[macId].applyHardResetEthernetMacIpDatapath()
         dbe.eth.ethMac[macId].disableMacLoopback()
+        dbe.eth.ethMacIpAdapter[macId].releaseHardResetEthernetMacIpDatapath()
         valid_arg=True
 
     if (args.eth_xcvrs_loopback_enable!=None):
         macId = int(args.eth_xcvrs_loopback_enable)
+        dbe.eth.ethMac[macId].numLanes = 16
+        dbe.eth.ethMacIpAdapter[macId].applyHardResetEthernetMacIpDatapath()
         dbe.eth.ethMac[macId].enableAllXcvrLoopbacks()
+        dbe.eth.ethMacIpAdapter[macId].releaseHardResetEthernetMacIpDatapath()
         valid_arg=True
 
     if (args.eth_xcvrs_loopback_disable!=None):
         macId = int(args.eth_xcvrs_loopback_disable)
+        dbe.eth.ethMac[macId].numLanes = 16
+        dbe.eth.ethMacIpAdapter[macId].applyHardResetEthernetMacIpDatapath()
         dbe.eth.ethMac[macId].disableAllXcvrLoopbacks()
+        dbe.eth.ethMacIpAdapter[macId].releaseHardResetEthernetMacIpDatapath()
         valid_arg=True
 
     if (args.eth_mac_tx_stats!=None):
@@ -433,7 +446,11 @@ if __name__=="__main__":
         genId = int(args.gen_enable)
         try:
             dbe.outputPacketizer[genId].enable()
-            print(f"Output packetizer {genId} enabled")
+            genRunning = dbe.outputPacketizer[genId].isRunning()
+            if(genRunning):
+                print(f"Output packetizer {genId} is running.")
+            else:
+                raise Exception(f"Output packetizer {genId} did not start.")
         except IndexError:
             raise Exception(f"DBE FPGA currently only implements {len(dbe.outputPacketizer)} Output packetizer; Output Packetizer with genId={genId} currently unsupported.")
         valid_arg=True
@@ -443,6 +460,11 @@ if __name__=="__main__":
         try:
             dbe.outputPacketizer[genId].disable()
             print(f"Output packetizer {genId} disabled")
+            genRunning = dbe.outputPacketizer[genId].isRunning()
+            if(not genRunning):
+                print(f"Output packetizer {genId} stopped.")
+            else:
+                raise Exception(f"Output packetizer {genId} did not stop.")
         except IndexError:
             raise Exception(f"DBE FPGA currently only implements {len(dbe.outputPacketizer)} Output packetizer; Output Packetizer with genId={genId} currently unsupported.")
         valid_arg=True
@@ -454,7 +476,7 @@ if __name__=="__main__":
     ##########################################################
 
     if(args.switch_basic_config):
-        numSwitchStreams = int(args.switch_basic_config)
+        numSwitchStreams = int(args.switch_basic_config[0])
         basicSwitchConfig = getBasicSwitchConfig(numSwitchStreams)
         dbe.switch.configAll(basicSwitchConfig)
         valid_arg=True
@@ -494,6 +516,56 @@ if __name__=="__main__":
 
     ##########################################################
     ##########################################################
+    # High-level commands (wrappers for complex operations)
+    ##########################################################
+    ##########################################################
+    if(args.data_path_go!=None):
+        numStreams = int(args.gen_basic_config[0])
+        
+        # Configure the output packetizers
+        for genId in range(C_NUM_GENS):
+            basicGenConfig = getBasicGenConfig(genId, numStreams)
+            try:
+                dbe.outputPacketizer[genId].configAll(basicGenConfig)
+                print(f"Finished basic configuration of Output Packetizer {genId}")
+            except IndexError:
+                raise Exception(f"DBE FPGA currently only implements {len(dbe.outputPacketizer)} Output packetizer; Output Packetizer with genId={genId} currently unsupported.")
+            else:
+                raise Exception(f"DBE FPGA currently only implements {len(dbe.outputPacketizer)} Output packetizer; Output Packetizer with genId={genId} currently unsupported.")
+
+        # Configure the switch
+        basicSwitchConfig = getBasicSwitchConfig(numStreams)
+        dbe.switch.configAll(basicSwitchConfig)
+        print(f"Finished basic configuration of DBE Switch") 
+        
+        # Clear all stats counters before starting the generators
+        dbe.switch.clearPortStats()
+        print(f"All stats cleared for DBE Switch")
+
+        # Start each output packetizer
+        for genId in range(C_NUM_GENS):
+            try:
+                dbe.outputPacketizer[genId].enable()
+                genRunning = dbe.outputPacketizer[genId].isRunning()
+                if(genRunning):
+                    print(f"Output packetizer {genId} is running.")
+                else:
+                    raise Exception(f"Output packetizer {genId} did not start.")
+            except IndexError:
+                raise Exception(f"DBE FPGA currently only implements {len(dbe.outputPacketizer)} Output packetizer; Output Packetizer with genId={genId} currently unsupported.")
+
+        valid_arg=True
+
+    if(args.poll_data_path_stats):
+        refresh = True
+        for portId in range(C_NUM_SWITCH_PORTS):
+            statsFuncDict[dbe.switch.getIngPortStatsInfo] = {"ingPortId" : portId, "refresh" : refresh}
+            statsFuncDict[dbe.switch.getEgrPortStatsInfo] = {"egrPortId" : portId, "refresh" : False}
+            if refresh: refresh = False # Only refresh for the very first port in the loop
+        valid_arg=True
+
+    ##########################################################
+    ##########################################################
     # Stats Dispaly
     ##########################################################
     ##########################################################
@@ -504,7 +576,8 @@ if __name__=="__main__":
 
     if(statsRequested):
         if(args.live!=None):
-            ConsoleFormatter.continuouslyUpdate(aggregateStatsFunc)
+            updateTimeSecs = int(args.live)
+            ConsoleFormatter.continuouslyUpdate(updateTimeSecs, aggregateStatsFunc)
         else:
             print(aggregateStatsFunc())
 
