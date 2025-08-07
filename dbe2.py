@@ -198,7 +198,7 @@ if __name__=="__main__":
     parser.add_argument("--switch_clear_egr_stats", type=int, choices=range(0,C_NUM_SWITCH_PORTS), help = "Clears all egress stats for the selected switch egress port")
     parser.add_argument("--switch_clear_all_stats", action='store_true', help = "Clears all stats for all ingress and egress ports")
     # High-level commands (wrappers for complex operations)
-    parser.add_argument("--data_path_go", type=int, choices=range(0,C_MAX_NUM_STREAMS), help = "Programs a pre-determined configuration for the entire data path and starts the packet generators for a configurable <numStreams>")
+    parser.add_argument("--data_path_go", type=int, help = "Programs a pre-determined configuration for the entire data path and starts the packet generators for a configurable <numStreams>")
     parser.add_argument("--poll_data_path_stats", action='store_true', help = "Polls all relevant dat path stats")
     # Supplemental commands
     debugChoices = ["DEBUG_CALLS", "DEBUG_RDS_WRS", "DEBUG_MSGS", "ALL"]
@@ -548,6 +548,11 @@ if __name__=="__main__":
         # Clear all stats counters before starting the generators
         dbe.switch.clearPortStats()
         print(f"All stats cleared for DBE Switch")
+
+        # Enable the MAC loopback for Eth MAC 0
+        dbe.eth.ethMacIpAdapter[0].applyHardResetEthernetMacIpDatapath()
+        dbe.eth.ethMac[0].enableMacLoopback()
+        dbe.eth.ethMacIpAdapter[0].releaseHardResetEthernetMacIpDatapath()
 
         # Start each output packetizer
         for genId in range(C_NUM_GENS):
