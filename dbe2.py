@@ -437,8 +437,8 @@ if __name__=="__main__":
             print(f"Finished basic configuration of Output Packetizer {genId}")
         except IndexError:
             raise Exception(f"DBE FPGA currently only implements {len(dbe.outputPacketizer)} Output packetizer; Output Packetizer with genId={genId} currently unsupported.")
-        else:
-            raise Exception(f"DBE FPGA currently only implements {len(dbe.outputPacketizer)} Output packetizer; Output Packetizer with genId={genId} currently unsupported.")
+        except Exception as e:
+            raise e
         valid_arg=True
           
 
@@ -453,6 +453,8 @@ if __name__=="__main__":
                 raise Exception(f"Output packetizer {genId} did not start.")
         except IndexError:
             raise Exception(f"DBE FPGA currently only implements {len(dbe.outputPacketizer)} Output packetizer; Output Packetizer with genId={genId} currently unsupported.")
+        except Exception as e:
+            raise e
         valid_arg=True
 
     if (args.gen_disable!=None):
@@ -467,6 +469,8 @@ if __name__=="__main__":
                 raise Exception(f"Output packetizer {genId} did not stop.")
         except IndexError:
             raise Exception(f"DBE FPGA currently only implements {len(dbe.outputPacketizer)} Output packetizer; Output Packetizer with genId={genId} currently unsupported.")
+        except Exception as e:
+            raise e
         valid_arg=True
 
     ##########################################################
@@ -507,6 +511,8 @@ if __name__=="__main__":
             print(f"Egress stats cleared for switch egress port {egrPortId}")
         except IndexError:
             raise Exception(f"The DBE Switch currently only implements {C_NUM_SWITCH_PORTS} egress port(s); Switch egress port with egrPortId={egrPortId} currently unsupported.")
+        except Exception as e:
+            raise e
         valid_arg=True
 
     if (args.switch_clear_all_stats):
@@ -520,7 +526,7 @@ if __name__=="__main__":
     ##########################################################
     ##########################################################
     if(args.data_path_go!=None):
-        numStreams = int(args.gen_basic_config[0])
+        numStreams = int(args.data_path_go)
         
         # Configure the output packetizers
         for genId in range(C_NUM_GENS):
@@ -530,8 +536,8 @@ if __name__=="__main__":
                 print(f"Finished basic configuration of Output Packetizer {genId}")
             except IndexError:
                 raise Exception(f"DBE FPGA currently only implements {len(dbe.outputPacketizer)} Output packetizer; Output Packetizer with genId={genId} currently unsupported.")
-            else:
-                raise Exception(f"DBE FPGA currently only implements {len(dbe.outputPacketizer)} Output packetizer; Output Packetizer with genId={genId} currently unsupported.")
+            except Exception as e:
+                raise e
 
         # Configure the switch
         basicSwitchConfig = getBasicSwitchConfig(numStreams)
@@ -553,6 +559,8 @@ if __name__=="__main__":
                     raise Exception(f"Output packetizer {genId} did not start.")
             except IndexError:
                 raise Exception(f"DBE FPGA currently only implements {len(dbe.outputPacketizer)} Output packetizer; Output Packetizer with genId={genId} currently unsupported.")
+            except Exception as e:
+                raise e
 
         valid_arg=True
 
