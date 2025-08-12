@@ -98,14 +98,17 @@ def getBasicSwitchConfig(numSwitchStreams:int)->OutputPacketizerConfig:
     ###########################################
     # Basic Switch Config
     ###########################################
-    # All streams of Ingress Port 2 (Generator)              --> Egress  Port 0 (Eth Mac 0 transmission) ---| (with MAC loopback configured)
-    #                Egress  Port 1 (Eth Mac 1 transmission) <-- Ingress Port 0 (Eth Mac 0 reception)    <--|
+    # All streams of Ingress Port 2 (Generator)              --> Egress  Port 3 (internal loopback port) ---|
+    #                                                                                                       | (physically looped-back in dbe_proto_top)
+    #           |--- Egress  Port 1 (Eth Mac 1 transmission) <-- Ingress Port 3 (internal loopback port) <--|
+    # (MAC LB)  |
+    #           |--> Ingress Port 1 (Eth MAC 1 reception)    --> Ingress Port 0 (Eth MAC 0 transmission) --> (TX's on physical port)
 
     basicSwitchConfig = SwitchConfig()
   
     #############################
     # Ing Port 2 (Generator)
-    # All streams of Ingress Port 2 (Generator) --> Egress Port 0 (Eth Mac 0 transmission)
+    # All streams of Ingress Port 2 (Generator) --> Egress Port 3 (internal loopback port)
     #############################
     ingPortIndex = 0
     ingPortId = 2
@@ -120,7 +123,7 @@ def getBasicSwitchConfig(numSwitchStreams:int)->OutputPacketizerConfig:
         if(index<numSwitchStreams):
             basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[index].valid     = 1
             basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[index].entryId   = index
-            basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[index].egrPortId = 0
+            basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[index].egrPortId = 3
             basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[index].broadcast = 0
             basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[index].snoop     = 0
         else:
@@ -129,13 +132,13 @@ def getBasicSwitchConfig(numSwitchStreams:int)->OutputPacketizerConfig:
             basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[index].egrPortId = 0
             basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[index].broadcast = 0
             basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[index].snoop     = 0
-  
+
     #############################
-    # Ing Port 0 (Eth MAC 0)
-    # Ingress Port 0 (Eth Mac 0 reception) --> Egress Port 1 (Eth Mac 1 transmission)
+    # Ing Port 3 (Internal Loopback)
+    # Ingress Port 3 (Internal Loopback) --> Egress Port 1 (Eth Mac 1 transmission)
     #############################
     ingPortIndex += 1
-    ingPortId = 0
+    ingPortId = 3
     basicSwitchConfig.addIngressPortConfig(SwitchIngressPortConfig())
     # Populate the Ingress Port config
     basicSwitchConfig.ingPortConfigs[ingPortIndex].ingPortId = ingPortId
@@ -147,6 +150,26 @@ def getBasicSwitchConfig(numSwitchStreams:int)->OutputPacketizerConfig:
     basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[0].valid     = 1
     basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[0].entryId   = ingPortId
     basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[0].egrPortId = 1
+    basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[0].broadcast = 0
+    basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[0].snoop     = 0
+  
+    #############################
+    # Ing Port 1 (Eth MAC 1)
+    # Ingress Port 1 (Eth Mac 1 reception) --> Egress Port 0 (Eth Mac 0 transmission)
+    #############################
+    ingPortIndex += 1
+    ingPortId = 1
+    basicSwitchConfig.addIngressPortConfig(SwitchIngressPortConfig())
+    # Populate the Ingress Port config
+    basicSwitchConfig.ingPortConfigs[ingPortIndex].ingPortId = ingPortId
+    basicSwitchConfig.ingPortConfigs[ingPortIndex].luMode = 0 # 0 = Ingress Port-based lookups
+  
+    # Populate an entry for the corresponding Ingress Port (only 1 entry needed)
+    basicSwitchConfig.ingPortConfigs[ingPortIndex].addLookupEntry(SwitchLookupEntry())
+    # Mirror generator config for now
+    basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[0].valid     = 1
+    basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[0].entryId   = ingPortId
+    basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[0].egrPortId = 0
     basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[0].broadcast = 0
     basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[0].snoop     = 0
     return basicSwitchConfig
@@ -499,7 +522,7 @@ if __name__=="__main__":
     if (args.switch_clear_ing_stats!=None):
         ingPortId = int(args.switch_clear_ing_stats)
         try:
-            dbe.switch.ingPortStats[ingPortId].clearPortStats()
+            dbe.switch.ingPorts[ingPortId].portStats.clearPortStats()
             print(f"Ingress stats cleared for switch ingress port {ingPortId}")
         except IndexError:
             raise Exception(f"The DBE Switch currently only implements {C_NUM_SWITCH_PORTS} ingress port(s); Switch ingress port with ingPortId={ingPortId} currently unsupported.")
@@ -508,7 +531,7 @@ if __name__=="__main__":
     if (args.switch_clear_egr_stats!=None):
         egrPortId = int(args.switch_clear_egr_stats)
         try:
-            dbe.switch.egrPortStats[egrPortId].clearPortStats()
+            dbe.switch.egrPorts[egrPortId].portStats.clearPortStats()
             print(f"Egress stats cleared for switch egress port {egrPortId}")
         except IndexError:
             raise Exception(f"The DBE Switch currently only implements {C_NUM_SWITCH_PORTS} egress port(s); Switch egress port with egrPortId={egrPortId} currently unsupported.")
@@ -550,9 +573,9 @@ if __name__=="__main__":
         print(f"All stats cleared for DBE Switch")
 
         # Enable the MAC loopback for Eth MAC 0
-        dbe.eth.ethMacIpAdapter[0].applyHardResetEthernetMacIpDatapath()
-        dbe.eth.ethMac[0].enableMacLoopback()
-        dbe.eth.ethMacIpAdapter[0].releaseHardResetEthernetMacIpDatapath()
+        dbe.eth.ethMacIpAdapter[1].applyHardResetEthernetMacIpDatapath()
+        dbe.eth.ethMac[1].enableMacLoopback()
+        dbe.eth.ethMacIpAdapter[1].releaseHardResetEthernetMacIpDatapath()
 
         # Start each output packetizer
         for genId in range(C_NUM_GENS):

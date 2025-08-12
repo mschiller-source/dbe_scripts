@@ -160,7 +160,7 @@ class OutputPacketizer(Core):
     return (self.egressPortConfigAddrOffset * egressPortId)
 
   def isRunning(self)->bool:
-    return self.read(gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_GEN_STATS, gen_mm.DBE_OUTPUT_PACKETIZER_GEN_STATS_RUNNING_OFFSET, gen_mm.DBE_OUTPUT_PACKETIZER_GEN_STATS_RUNNING_WIDTH)
+    return self.read(gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_GEN_STATUS, gen_mm.DBE_OUTPUT_PACKETIZER_GEN_STATUS_RUNNING_OFFSET, gen_mm.DBE_OUTPUT_PACKETIZER_GEN_STATUS_RUNNING_WIDTH)
 
   def enable(self):
     self.readModifyWrite(gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_GEN_CTRL, 1, gen_mm.DBE_OUTPUT_PACKETIZER_GEN_CTRL_ENABLE_OFFSET, gen_mm.DBE_OUTPUT_PACKETIZER_GEN_CTRL_ENABLE_WIDTH, self.regWidth)
