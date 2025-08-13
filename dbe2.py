@@ -100,9 +100,9 @@ def getBasicSwitchConfig(numSwitchStreams:int)->OutputPacketizerConfig:
     ###########################################
     # All streams of Ingress Port 2 (Generator)              --> Egress  Port 3 (internal loopback port) ---|
     #                                                                                                       | (physically looped-back in dbe_proto_top)
-    #           |--- Egress  Port 1 (Eth Mac 1 transmission) <-- Ingress Port 3 (internal loopback port) <--|
+    #           |--- Egress  Port 0 (Eth Mac 0 transmission) <-- Ingress Port 3 (internal loopback port) <--|
     # (MAC LB)  |
-    #           |--> Ingress Port 1 (Eth MAC 1 reception)    --> Ingress Port 0 (Eth MAC 0 transmission) --> (TX's on physical port)
+    #           |--> Ingress Port 0 (Eth MAC 0 reception)    --> Ingress Port 1 (Eth MAC 0 transmission) --> (TX's on physical port)
 
     basicSwitchConfig = SwitchConfig()
   
@@ -149,16 +149,16 @@ def getBasicSwitchConfig(numSwitchStreams:int)->OutputPacketizerConfig:
     # Mirror generator config for now
     basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[0].valid     = 1
     basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[0].entryId   = ingPortId
-    basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[0].egrPortId = 1
+    basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[0].egrPortId = 0
     basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[0].broadcast = 0
     basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[0].snoop     = 0
   
     #############################
-    # Ing Port 1 (Eth MAC 1)
-    # Ingress Port 1 (Eth Mac 1 reception) --> Egress Port 0 (Eth Mac 0 transmission)
+    # Ing Port 0 (Eth MAC 0)
+    # Ingress Port 0 (Eth Mac 0 reception) --> Egress Port 1 (Eth Mac 1 transmission)
     #############################
     ingPortIndex += 1
-    ingPortId = 1
+    ingPortId = 0
     basicSwitchConfig.addIngressPortConfig(SwitchIngressPortConfig())
     # Populate the Ingress Port config
     basicSwitchConfig.ingPortConfigs[ingPortIndex].ingPortId = ingPortId
@@ -169,7 +169,7 @@ def getBasicSwitchConfig(numSwitchStreams:int)->OutputPacketizerConfig:
     # Mirror generator config for now
     basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[0].valid     = 1
     basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[0].entryId   = ingPortId
-    basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[0].egrPortId = 0
+    basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[0].egrPortId = 1
     basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[0].broadcast = 0
     basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[0].snoop     = 0
     return basicSwitchConfig
@@ -385,10 +385,10 @@ if __name__=="__main__":
         if(macId!=0):
           raise Exception("Only macId 0 is support for loopbacks at present.")
         # Enable the MAC loopback for Eth MAC 0
-        dbe.eth.ethMacIpAdapter[macId].applyAllSoftResets()
+        dbe.eth.ethMac[macId].applyAllSoftResets()
         for xcvrId in range(dbe.eth.numAttachedXcvrs[macId]):
           dbe.eth.ethXcvrs[macId][xcvrId].enableLoopback()
-        dbe.eth.ethMacIpAdapter[macId].releaseAllSoftResets()
+        dbe.eth.ethMac[macId].releaseAllSoftResets()
         valid_arg=True
 
     if (args.eth_xcvrs_loopback_disable!=None):
@@ -396,10 +396,10 @@ if __name__=="__main__":
         if(macId!=0):
           raise Exception("Only macId 0 is support for loopbacks at present.")
         # Enable the MAC loopback for Eth MAC 0
-        dbe.eth.ethMacIpAdapter[macId].applyAllSoftResets()
+        dbe.eth.ethMac[macId].applyAllSoftResets()
         for xcvrId in range(dbe.eth.numAttachedXcvrs[macId]):
           dbe.eth.ethXcvrs[macId][xcvrId].disableLoopback()
-        dbe.eth.ethMacIpAdapter[macId].releaseAllSoftResets()
+        dbe.eth.ethMac[macId].releaseAllSoftResets()
         valid_arg=True
 
     if (args.eth_mac_tx_stats!=None):

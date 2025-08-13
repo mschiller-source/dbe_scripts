@@ -42,7 +42,7 @@ class EthernetXcvr(Core):
   def __initFromIpConfig(self):
     rdData = self.read(eth_xcvr_mm.ADDR_ETH_XCVR_IP_REGS_CFG_LANE_NUMBER)
     self.landId = regParse(rdData, eth_xcvr_mm.ETH_XCVR_IP_REGS_CFG_LANE_NUMBER_LANE_ID_OFFSET, eth_xcvr_mm.ETH_XCVR_IP_REGS_CFG_LANE_NUMBER_LANE_ID_WIDTH, self.regWidth)
-    self.quadId = regParse(rdData, eth_xcvr_mm.ETH_XCVR_IP_REGS_CFG_LANE_NUMBER_QUAD_ID_OFFSET, eth_xcvr_mm.ETH_XCVR_IP_REGS_CFG_LANE_NUMBER_QUAD_ID_WIDTH)
+    self.quadId = regParse(rdData, eth_xcvr_mm.ETH_XCVR_IP_REGS_CFG_LANE_NUMBER_QUAD_ID_OFFSET, eth_xcvr_mm.ETH_XCVR_IP_REGS_CFG_LANE_NUMBER_QUAD_ID_WIDTH, self.regWidth)
 
   def __preReadWrite(self, addrOffset:int):
     self.xcvrSelectFunction(self.xcvrId)
@@ -369,7 +369,7 @@ class EthernetMac(Core):
     wrData = regCompile(wrData,1,eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_RX_RST_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_RX_RST_WIDTH, self.regWidth)
     self.write(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_SOFT_RESET_CTRL,wrData)
 
-  def removeAllSoftResets(self):
+  def releaseAllSoftResets(self):
     self.debugMsg(f"Removing soft resets from Eth MAC {self.ethMacId}.")
     wrData = 0
     wrData = regCompile(wrData,0,eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_EIO_SYS_RST_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_EIO_SYS_RST_WIDTH, self.regWidth)
@@ -406,7 +406,7 @@ class EthernetMac(Core):
     # mac_lb_mode 0 --> Normal operations
     # mac_lb_mode 1 --> MAC TX to MAC RX
     self.readModifyWrite(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_RXMAC_EHIP_CFG, 1, eth_mac_mm.ETH_MAC_IP_REGS_RXMAC_EHIP_CFG_MAC_LB_MODE_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_RXMAC_EHIP_CFG_MAC_LB_MODE_WIDTH, self.regWidth)
-    self.removeAllSoftResets()
+    self.releaseAllSoftResets()
 
   def disableMacLoopback(self):
     # Per the Eth MAC IP reg map, resets (i_rst_n is what it calls for) should be applied before the loopback config is changed
@@ -415,7 +415,7 @@ class EthernetMac(Core):
     # mac_lb_mode 0 --> Normal operations
     # mac_lb_mode 1 --> MAC TX to MAC RX
     self.readModifyWrite(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_RXMAC_EHIP_CFG, 0, eth_mac_mm.ETH_MAC_IP_REGS_RXMAC_EHIP_CFG_MAC_LB_MODE_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_RXMAC_EHIP_CFG_MAC_LB_MODE_WIDTH, self.regWidth)
-    self.removeAllSoftResets()
+    self.releaseAllSoftResets()
 
   def enableAllXcvrLoopbacks(self):
     # Per the Eth MAC IP reg map, resets (i_rst_n is what it calls for) should be applied before the loopback config is changed
@@ -423,7 +423,7 @@ class EthernetMac(Core):
     self.applyAllSoftResets()
     for xcvr in range(self.numLanes):
       self.readModifyWrite(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_XCVR_LBPK+xcvr*self.xcvrRegSize, 1, eth_mac_mm.ETH_MAC_IP_REGS_XCVR_LBPK_LPBK_EN_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_XCVR_LBPK_LPBK_EN_WIDTH, self.regWidth)
-    self.removeAllSoftResets()
+    self.releaseAllSoftResets()
 
   def disableAllXcvrLoopbacks(self):
     # Per the Eth MAC IP reg map, resets (i_rst_n is what it calls for) should be applied before the loopback config is changed
@@ -431,7 +431,7 @@ class EthernetMac(Core):
     self.applyAllSoftResets()
     for xcvr in range(self.numLanes):
       self.readModifyWrite(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_XCVR_LBPK+xcvr*self.xcvrRegSize, 0, eth_mac_mm.ETH_MAC_IP_REGS_XCVR_LBPK_LPBK_EN_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_XCVR_LBPK_LPBK_EN_WIDTH, self.regWidth)
-    self.removeAllSoftResets()
+    self.releaseAllSoftResets()
 
   def getStatusInfo(self)->str:
     config = ""
@@ -580,4 +580,4 @@ class EthernetManager(Core):
       self.ethXcvrs[macId] = [None] * self.numAttachedXcvrs[macId]
       # Now that we know how many lanes are used by the MAC, we can instantiate xcvrs
       for xcvrId in range(self.numAttachedXcvrs[macId]):
-        self.ethXcvrs[macId][xcvrId] = EthernetXcvr(ethXcvrIfOffset, fpgaWrFunction, fpgaRdFunction, xcvrId, self.ethMacIpAdapter[macId].selectXcvrRegs, self.ethMacIpAdapter[macId].selectXcvrRegsAddr)
+        self.ethXcvrs[macId][xcvrId] = EthernetXcvr(ethXcvrIfOffset, fpgaWrFunction, fpgaRdFunction, xcvrId, self.ethMacIpAdapter[macId].selectXcvrRegs, self.ethMacIpAdapter[macId].extendtXcvrRegsAddr)
