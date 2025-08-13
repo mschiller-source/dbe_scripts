@@ -135,7 +135,7 @@ def getBasicSwitchConfig(numSwitchStreams:int)->OutputPacketizerConfig:
 
     #############################
     # Ing Port 3 (Internal Loopback)
-    # Ingress Port 3 (Internal Loopback) --> Egress Port 1 (Eth Mac 1 transmission)
+    # Ingress Port 3 (Internal Loopback) --> Egress Port 0 (Eth Mac 0 transmission)
     #############################
     ingPortIndex += 1
     ingPortId = 3
@@ -220,6 +220,7 @@ if __name__=="__main__":
     parser.add_argument("--switch_clear_ing_stats", type=int, choices=range(0,C_NUM_SWITCH_PORTS), help = "Clears all ingress stats for the selected switch ingress port")
     parser.add_argument("--switch_clear_egr_stats", type=int, choices=range(0,C_NUM_SWITCH_PORTS), help = "Clears all egress stats for the selected switch egress port")
     parser.add_argument("--switch_clear_all_stats", action='store_true', help = "Clears all stats for all ingress and egress ports")
+    parser.add_argument("--switch_status", action='store_true', help = "Prints status for all ingress and egress ports")
     # High-level commands (wrappers for complex operations)
     parser.add_argument("--data_path_go", type=int, help = "Programs a pre-determined configuration for the entire data path and starts the packet generators for a configurable <numStreams>")
     parser.add_argument("--poll_data_path_stats", action='store_true', help = "Polls all relevant dat path stats")
@@ -510,7 +511,7 @@ if __name__=="__main__":
     ##########################################################
 
     if(args.switch_basic_config):
-        numSwitchStreams = int(args.switch_basic_config[0])
+        numSwitchStreams = int(args.switch_basic_config)
         basicSwitchConfig = getBasicSwitchConfig(numSwitchStreams)
         dbe.switch.configAll(basicSwitchConfig)
         valid_arg=True
@@ -550,6 +551,11 @@ if __name__=="__main__":
         print(f"All stats cleared for DBE Switch")
         valid_arg=True
 
+    if(args.switch_status):
+        for ep in range(dbe.switch.numEgrPorts):
+          print(dbe.switch.egrPorts[ep].getStatusInfo())
+        valid_arg=True
+
     ##########################################################
     ##########################################################
     # High-level commands (wrappers for complex operations)
@@ -579,10 +585,10 @@ if __name__=="__main__":
         print(f"All stats cleared for DBE Switch")
 
         # Enable the MAC loopback for Eth MAC 0
-        dbe.eth.ethMacIpAdapter[0].applyAllSoftResets()
+        dbe.eth.ethMac[0].applyAllSoftResets()
         for xcvrId in range(dbe.eth.numAttachedXcvrs[0]):
           dbe.eth.ethXcvrs[0][xcvrId].enableLoopback()
-        dbe.eth.ethMacIpAdapter[0].releaseAllSoftResets()
+        dbe.eth.ethMac[0].releaseAllSoftResets()
 
         # Start each output packetizer
         for genId in range(C_NUM_GENS):

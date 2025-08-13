@@ -318,17 +318,29 @@ class SwitchEgressPort(Core):
 
     return False
 
-  def getErrorStatusInfo(self)->str:
-    pbStatus = vectorize(self.read(switch_mm.ADDR_DBE_SWITCH_EGRESS_PORT_PB_STATUS))
-    schedStatus = vectorize(self.read(switch_mm.ADDR_DBE_SWITCH_EGRESS_PORT_SCHED_STATUS))
+  def getStatusInfo(self)->str:
+    dropStatus = vectorize(self.read(switch_mm.ADDR_DBE_SWITCH_EGRESS_PORT_DROPS), self.regWidth)
+    pbStatus = vectorize(self.read(switch_mm.ADDR_DBE_SWITCH_EGRESS_PORT_PB_STATUS), self.regWidth)
+    schedStatus = vectorize(self.read(switch_mm.ADDR_DBE_SWITCH_EGRESS_PORT_SCHED_STATUS), self.regWidth)
 
     errStr =  f"-----------------------------------------\n"
-    errStr += f"Egress Port {self.egrPortId} Error Status\n"
+    errStr += f"Egress Port {self.egrPortId} Status\n"
     errStr += f"-----------------------------------------\n"
+    errStr += f"---------------------------\n"
+    errStr += f"Drop types per Source Interface\n"
+    errStr += f"---------------------------\n"
+    errStr += f"Source Interface           3 | 2 | 1 | 0\n"
+    errStr += f"                           -------------\n"
+    errStr += f"pkt_filt_drop_2_sops:      {dropStatus[3]} | {dropStatus[2]} | {dropStatus[1]} | {dropStatus[0]}\n"
+    errStr += f"pkt_filt_drop_2_eops:      {dropStatus[7]} | {dropStatus[6]} | {dropStatus[5]} | {dropStatus[4]}\n"
+    errStr += f"pkt_filt_drop_cong:        {dropStatus[11]} | {dropStatus[10]} | {dropStatus[9]} | {dropStatus[8]}\n"
+    errStr += f"pkt_filt_drop_short:       {dropStatus[15]} | {dropStatus[14]} | {dropStatus[13]} | {dropStatus[12]}\n"
+    errStr += f"pkt_filt_drop_prev_pad:    {dropStatus[19]} | {dropStatus[18]} | {dropStatus[17]} | {dropStatus[16]}\n"
     errStr += f"---------------------------\n"
     errStr += f"Errors per Source Interface\n"
     errStr += f"---------------------------\n"
-    errStr += f"Source Interface           3  | 2 | 1 | 0\n"
+    errStr += f"Source Interface           3 | 2 | 1 | 0\n"
+    errStr += f"                           -------------\n"
     errStr += f"pb_sop_err:                {pbStatus[3]} | {pbStatus[2]} | {pbStatus[1]} | {pbStatus[0]}\n"
     errStr += f"pb_eop_err:                {pbStatus[7]} | {pbStatus[6]} | {pbStatus[5]} | {pbStatus[4]}\n"
     errStr += f"pb_pkt_ram_overflow:       {pbStatus[11]} | {pbStatus[10]} | {pbStatus[9]} | {pbStatus[8]}\n"

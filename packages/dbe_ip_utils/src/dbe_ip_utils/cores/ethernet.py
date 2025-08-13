@@ -580,4 +580,4 @@ class EthernetManager(Core):
       self.ethXcvrs[macId] = [None] * self.numAttachedXcvrs[macId]
       # Now that we know how many lanes are used by the MAC, we can instantiate xcvrs
       for xcvrId in range(self.numAttachedXcvrs[macId]):
-        self.ethXcvrs[macId][xcvrId] = EthernetXcvr(ethXcvrIfOffset, fpgaWrFunction, fpgaRdFunction, xcvrId, self.ethMacIpAdapter[macId].selectXcvrRegs, self.ethMacIpAdapter[macId].extendtXcvrRegsAddr)
+        self.ethXcvrs[macId][xcvrId] = EthernetXcvr(ethXcvrIfOffset, fpgaWrFunction, fpgaRdFunction, xcvrId, self.ethMacIpAdapter[macId].selectXcvrRegs, self.ethMacIpAdapter[macId].extendXcvrRegsAddr)
