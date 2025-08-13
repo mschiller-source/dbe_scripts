@@ -19,7 +19,7 @@ import logging
 C_NUM_ETH_MACS = 2
 C_MAX_NUM_STREAMS = 64
 C_NUM_GENS = 1
-C_NUM_SWITCH_PORTS = 3
+C_NUM_SWITCH_PORTS = 4
 
 # Most information about the generator is fixed and doesn't need to change
 # iteration by iteration when testing. Keep that information static for the time being.
@@ -382,18 +382,24 @@ if __name__=="__main__":
 
     if (args.eth_xcvrs_loopback_enable!=None):
         macId = int(args.eth_xcvrs_loopback_enable)
-        dbe.eth.ethMac[macId].numLanes = 16
-        dbe.eth.ethMacIpAdapter[macId].applyHardResetEthernetMacIpDatapath()
-        dbe.eth.ethMac[macId].enableAllXcvrLoopbacks()
-        dbe.eth.ethMacIpAdapter[macId].releaseHardResetEthernetMacIpDatapath()
+        if(macId!=0):
+          raise Exception("Only macId 0 is support for loopbacks at present.")
+        # Enable the MAC loopback for Eth MAC 0
+        dbe.eth.ethMacIpAdapter[macId].applyAllSoftResets()
+        for xcvrId in range(dbe.eth.numAttachedXcvrs[macId]):
+          dbe.eth.ethXcvrs[macId][xcvrId].enableLoopback()
+        dbe.eth.ethMacIpAdapter[macId].releaseAllSoftResets()
         valid_arg=True
 
     if (args.eth_xcvrs_loopback_disable!=None):
         macId = int(args.eth_xcvrs_loopback_disable)
-        dbe.eth.ethMac[macId].numLanes = 16
-        dbe.eth.ethMacIpAdapter[macId].applyHardResetEthernetMacIpDatapath()
-        dbe.eth.ethMac[macId].disableAllXcvrLoopbacks()
-        dbe.eth.ethMacIpAdapter[macId].releaseHardResetEthernetMacIpDatapath()
+        if(macId!=0):
+          raise Exception("Only macId 0 is support for loopbacks at present.")
+        # Enable the MAC loopback for Eth MAC 0
+        dbe.eth.ethMacIpAdapter[macId].applyAllSoftResets()
+        for xcvrId in range(dbe.eth.numAttachedXcvrs[macId]):
+          dbe.eth.ethXcvrs[macId][xcvrId].disableLoopback()
+        dbe.eth.ethMacIpAdapter[macId].releaseAllSoftResets()
         valid_arg=True
 
     if (args.eth_mac_tx_stats!=None):
@@ -573,9 +579,10 @@ if __name__=="__main__":
         print(f"All stats cleared for DBE Switch")
 
         # Enable the MAC loopback for Eth MAC 0
-        dbe.eth.ethMacIpAdapter[1].applyHardResetEthernetMacIpDatapath()
-        dbe.eth.ethMac[1].enableMacLoopback()
-        dbe.eth.ethMacIpAdapter[1].releaseHardResetEthernetMacIpDatapath()
+        dbe.eth.ethMacIpAdapter[0].applyAllSoftResets()
+        for xcvrId in range(dbe.eth.numAttachedXcvrs[0]):
+          dbe.eth.ethXcvrs[0][xcvrId].enableLoopback()
+        dbe.eth.ethMacIpAdapter[0].releaseAllSoftResets()
 
         # Start each output packetizer
         for genId in range(C_NUM_GENS):

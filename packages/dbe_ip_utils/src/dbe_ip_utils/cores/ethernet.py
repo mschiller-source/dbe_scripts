@@ -12,8 +12,94 @@ from dbe_ip_utils.driver_utils.object_logging import LoggedObject
 from dbe_ip_utils.driver_utils.regs_utils import regParse, regCompile, vectorize
 import dbe_ip_utils.dbe_mmap.eth_mac_ip_adapter_consts as eth_mac_ip_adapter_mm
 import dbe_ip_utils.dbe_mmap.eth_mac_ip_regs_consts as eth_mac_mm
+import dbe_ip_utils.dbe_mmap.eth_xcvr_ip_regs_consts as eth_xcvr_mm
 from dbe_ip_utils.dbe_mmap.dbe_proto_top_consts import DBE_PROTO_TOP_ETH_MAC_IP_SIZE
 import math, random
+
+class EthernetXcvrUpperAddressMap:
+  # Class variable
+  upperAddrMap = {}
+  upperAddrMap[eth_xcvr_mm.ADDR_ETH_XCVR_IP_REGS_XCVR_LINK_TEST_CTRL] = 0x9
+  upperAddrMap[eth_xcvr_mm.ADDR_ETH_XCVR_IP_REGS_XCVR_PHY_TEST_CTRL]  = 0x9
+  upperAddrMap[eth_xcvr_mm.ADDR_ETH_XCVR_IP_REGS_CFG_LANE_NUMBER]     = 0xF
+  
+  @classmethod
+  def map(cls, targetAddr:int)->int:
+    try:
+      return cls.upperAddrMap[targetAddr]
+    except Exception as e:
+      raise e
+
+class EthernetXcvr(Core):
+  def __init__(self, ethXcvrAddrOffset, fpgaWrFunction, fpgaRdFunction, xcvrId, xcvrSelectFunction, xcvrAddrExtFunction):
+    ethXcvrAddrBits = math.ceil(math.log(eth_mac_mm.ETH_MAC_IP_REGS_SIZE,2))
+    Core.__init__(self, ethXcvrAddrOffset, ethXcvrAddrBits, fpgaWrFunction, fpgaRdFunction, regWidth=32)
+    self.xcvrId = xcvrId
+    self.xcvrSelectFunction = xcvrSelectFunction
+    self.xcvrAddrExtFunction = xcvrAddrExtFunction
+    self.__initFromIpConfig()
+
+  def __initFromIpConfig(self):
+    rdData = self.read(eth_xcvr_mm.ADDR_ETH_XCVR_IP_REGS_CFG_LANE_NUMBER)
+    self.landId = regParse(rdData, eth_xcvr_mm.ETH_XCVR_IP_REGS_CFG_LANE_NUMBER_LANE_ID_OFFSET, eth_xcvr_mm.ETH_XCVR_IP_REGS_CFG_LANE_NUMBER_LANE_ID_WIDTH, self.regWidth)
+    self.quadId = regParse(rdData, eth_xcvr_mm.ETH_XCVR_IP_REGS_CFG_LANE_NUMBER_QUAD_ID_OFFSET, eth_xcvr_mm.ETH_XCVR_IP_REGS_CFG_LANE_NUMBER_QUAD_ID_WIDTH)
+
+  def __preReadWrite(self, addrOffset:int):
+    self.xcvrSelectFunction(self.xcvrId)
+    self.xcvrAddrExtFunction(EthernetXcvrUpperAddressMap.map(addrOffset))
+
+  # Need to override the read function to handle XCVR selection and address extension
+  def read(self, rdAddrOffset:int, rdParseOffset:int=None, rdParseWidth:int=None, rdWidth:int = None)->int:
+    self.__preReadWrite(rdAddrOffset)
+    return super().read(rdAddrOffset, rdParseOffset, rdParseWidth, rdWidth)
+
+  # Need to override the write function to handle XCVR selection and address extension
+  def write(self, wrAddrOffset:int, wrData:int, wrWidth:int = None):
+    self.__preReadWrite(wrAddrOffset)
+    super().write(wrAddrOffset, wrData, wrWidth)
+
+  # Also must override the readModifyWrite function to make sure the correct read/write functions are called (the overridden copies)
+  def readModifyWrite(self, addrOffset:int, insertData:int, insertOffset:int, insertWidth:int, rdWrWidth:int = None):
+    opWidth = self.regWidth if(rdWrWidth==None) else rdWrWidth
+    rdData = self.read(addrOffset, opWidth)
+    wrData = regCompile(rdData, insertData, insertOffset, insertWidth, opWidth)
+    self.write(addrOffset, wrData, opWidth)
+
+  def enableLoopback(self):
+    # Per a TCL file included in the Intel F-Tile 400G example design, the correct command/data to write seems to depend on the laneId (?)
+    if(self.landId==0):
+      wrData0 = 0x6A040
+      wrData1 = 0x62040
+    elif(self.landId==1):
+      wrData0 = 0x6A140
+      wrData1 = 0x62140
+    elif(self.landId==2):
+      wrData0 = 0x6A240
+      wrData1 = 0x62240
+    elif(self.landId==3):
+      wrData0 = 0x6A340
+      wrData1 = 0x62340
+
+    self.write(eth_xcvr_mm.ADDR_ETH_XCVR_IP_REGS_XCVR_LINK_TEST_CTRL, wrData0)
+    self.write(eth_xcvr_mm.ADDR_ETH_XCVR_IP_REGS_XCVR_LINK_TEST_CTRL, wrData1)
+
+  def disableLoopback(self):
+    # Per a TCL file included in the Intel F-Tile 400G example design, the correct command/data to write seems to depend on the laneId (?)
+    if(self.landId==0):
+      wrData0 = 0x0A040
+      wrData1 = 0x62040 
+    elif(self.landId==1):
+      wrData0 = 0x0A140
+      wrData1 = 0x62140 
+    elif(self.landId==2):
+      wrData0 = 0x0A240
+      wrData1 = 0x62240 
+    elif(self.landId==3):
+      wrData0 = 0x0A340
+      wrData1 = 0x62340
+
+    self.write(eth_xcvr_mm.ADDR_ETH_XCVR_IP_REGS_XCVR_LINK_TEST_CTRL, wrData0)
+    self.write(eth_xcvr_mm.ADDR_ETH_XCVR_IP_REGS_XCVR_LINK_TEST_CTRL, wrData1)
 
 class EthernetMacIpAdapter(Core):
   def __init__(self, ethMacAddrOffset, fpgaWrFunction, fpgaRdFunction):
@@ -31,13 +117,21 @@ class EthernetMacIpAdapter(Core):
   def getAvalonBusByteEnablePolarityInversion(self):
     return self.read(eth_mac_ip_adapter_mm.ADDR_ETH_MAC_IP_ADAPTER_AVL_BUS_CTRL, eth_mac_ip_adapter_mm.ETH_MAC_IP_ADAPTER_AVL_BUS_CTRL_AVL_BYTE_EN_INV_OFFSET, eth_mac_ip_adapter_mm.ETH_MAC_IP_ADAPTER_AVL_BUS_CTRL_AVL_BYTE_EN_INV_WIDTH)
 
+  def selectXcvrRegs(self,xcvrId:int):
+    self.readModifyWrite(eth_mac_ip_adapter_mm.ADDR_ETH_MAC_IP_ADAPTER_XCVR_REGS_CTRL_XCVR_SELECT, xcvrId, eth_mac_ip_adapter_mm.ETH_MAC_IP_ADAPTER_XCVR_REGS_CTRL_XCVR_SELECT_OFFSET, eth_mac_ip_adapter_mm.ETH_MAC_IP_ADAPTER_XCVR_REGS_CTRL_XCVR_SELECT_WIDTH)
+
+  def extendXcvrRegsAddr(self,upperAddr:int):
+    if(upperAddr>2**eth_mac_ip_adapter_mm.ETH_MAC_IP_ADAPTER_XCVR_REGS_CTRL_AVL_ADDR_EXT_WIDTH-1):
+      raise Exception(f"Upper address {upperAddr:#0X} is out of the range supported by {eth_mac_ip_adapter_mm.ETH_MAC_IP_ADAPTER_XCVR_REGS_CTRL_AVL_ADDR_EXT_WIDTH} bits for address extension")
+    self.readModifyWrite(eth_mac_ip_adapter_mm.ADDR_ETH_MAC_IP_ADAPTER_XCVR_REGS_CTRL_AVL_ADDR_EXT, upperAddr, eth_mac_ip_adapter_mm.ETH_MAC_IP_ADAPTER_XCVR_REGS_CTRL_AVL_ADDR_EXT_OFFSET, eth_mac_ip_adapter_mm.ETH_MAC_IP_ADAPTER_XCVR_REGS_CTRL_AVL_ADDR_EXT_WIDTH)
+
   # Useful when making a configuration from the regs which often require a hard reset to execute
   def applyHardResetEthernetMacIpDatapath(self):
     # Notably don't reset the reconfig AXI IF
     # Reset 1 = MAC IP arst_n
     # Reset 2 = MAC IP tx_arst_n
     # Reset 3 = MAC IP rx_arst_n
-    self.axiResets.applyReset(1)
+    #self.axiResets.applyReset(1)
     self.axiResets.applyReset(2)
     self.axiResets.applyReset(3)
 
@@ -163,7 +257,7 @@ class EthernetMac(Core):
     self.numLanes = 0
     self.ehipOffsetFrom10gBase=0
     self.xcvrOffsetFrom25gBase=0
-    self.initFromIpConfig() # Notably does not access regs requiring self.ehipOffsetFrom10gBase
+    self.__initFromIpConfig() # Notably does not access regs requiring self.ehipOffsetFrom10gBase
 
   # Need to override the read function to handle the combo of direct/indirect addressing present within the MAC based on the speed
   def read(self, rdAddrOffset:int, rdParseOffset:int=None, rdParseWidth:int=None, rdWidth:int = None)->int:
@@ -206,7 +300,7 @@ class EthernetMac(Core):
 
   # This function can only access registers reachable from direct addressing (i.e. those between byte address 0 and self.ehipBaseAddr10g)
   # Any attempt to access a register requiring indirect addressing will generate an assert from self.read(...) and self.write(...)
-  def initFromIpConfig(self):
+  def __initFromIpConfig(self):
     rdData = self.read(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_GUI_OPTIONS)
     # Set eth_rate_gbps
     eth_rate_rd = regParse(rdData, eth_mac_mm.ETH_MAC_IP_REGS_GUI_OPTIONS_ETH_RATE_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_GUI_OPTIONS_ETH_RATE_WIDTH, self.regWidth)
@@ -270,7 +364,7 @@ class EthernetMac(Core):
   def applyAllSoftResets(self):
     self.debugMsg(f"Applying soft resets to Eth MAC {self.ethMacId}.")
     wrData = 0
-    wrData = regCompile(wrData,1,eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_EIO_SYS_RST_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_EIO_SYS_RST_WIDTH, self.regWidth)
+    #wrData = regCompile(wrData,1,eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_EIO_SYS_RST_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_EIO_SYS_RST_WIDTH, self.regWidth)
     wrData = regCompile(wrData,1,eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_TX_RST_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_TX_RST_WIDTH, self.regWidth)
     wrData = regCompile(wrData,1,eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_RX_RST_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_RX_RST_WIDTH, self.regWidth)
     self.write(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_SOFT_RESET_CTRL,wrData)
@@ -464,17 +558,26 @@ class EthernetManager(Core):
     ethMacOffset[0] = ethAddrOffset
     ethMacOffset[1] = ethMacOffset[0] + 2**(math.ceil(math.log(eth_mac_mm.ETH_MAC_IP_REGS_SIZE,2)))
 
+    ethXcvrIfOffset = ethMacOffset[1] + 2**(math.ceil(math.log(eth_mac_mm.ETH_MAC_IP_REGS_SIZE,2)))
+
     ethMacIpAdapterOffset = [None] * self.num_external_eth_macs
-    ethMacIpAdapterOffset[0] = ethMacOffset[1] + 2**(math.ceil(math.log(eth_mac_mm.ETH_MAC_IP_REGS_SIZE,2)))
+    ethMacIpAdapterOffset[0] = ethXcvrIfOffset + 2**(math.ceil(math.log(eth_xcvr_mm.ETH_XCVR_IP_REGS_SIZE,2)))
     ethMacIpAdapterOffset[1] = ethMacIpAdapterOffset[0] + 2**(math.ceil(math.log(eth_mac_ip_adapter_mm.ETH_MAC_IP_ADAPTER_SIZE,2)))
     
     # Need to instantiate the IP Adapters first to take the Ethernet MACs out of reset FIRST
     # Otherwise, when the MAC code is initialized via the constructor, the reads to the config reg will fail and reboot the board
     self.ethMacIpAdapter = [None] * self.num_external_eth_macs
     self.ethMac = [None] * self.num_external_eth_macs
+    self.numAttachedXcvrs = [None] * self.num_external_eth_macs
+    self.ethXcvrs = [None] * self.num_external_eth_macs
     for macId in range(self.num_external_eth_macs):
       self.ethMacIpAdapter[macId] = EthernetMacIpAdapter(ethMacIpAdapterOffset[macId], fpgaWrFunction, fpgaRdFunction)
       self.ethMacIpAdapter[macId].axiResets.releaseAllResets()
       self.ethMacIpAdapter[macId].enableMacPort()
       # Now it is safe to instantiate the Ethernet MACs
       self.ethMac[macId] = EthernetMac(ethMacOffset[macId], fpgaWrFunction, fpgaRdFunction, macId)
+      self.numAttachedXcvrs[macId] = self.ethMac[macId].numLanes
+      self.ethXcvrs[macId] = [None] * self.numAttachedXcvrs[macId]
+      # Now that we know how many lanes are used by the MAC, we can instantiate xcvrs
+      for xcvrId in range(self.numAttachedXcvrs[macId]):
+        self.ethXcvrs[macId][xcvrId] = EthernetXcvr(ethXcvrIfOffset, fpgaWrFunction, fpgaRdFunction, xcvrId, self.ethMacIpAdapter[macId].selectXcvrRegs, self.ethMacIpAdapter[macId].selectXcvrRegsAddr)
