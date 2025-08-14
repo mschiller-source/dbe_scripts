@@ -369,16 +369,12 @@ if __name__=="__main__":
 
     if (args.eth_mac_loopback_enable!=None):
         macId = int(args.eth_mac_loopback_enable)
-        dbe.eth.ethMacIpAdapter[macId].applyHardResetEthernetMacIpDatapath()
         dbe.eth.ethMac[macId].enableMacLoopback()
-        dbe.eth.ethMacIpAdapter[macId].releaseHardResetEthernetMacIpDatapath()
         valid_arg=True
 
     if (args.eth_mac_loopback_disable!=None):
         macId = int(args.eth_mac_loopback_disable)
-        dbe.eth.ethMacIpAdapter[macId].applyHardResetEthernetMacIpDatapath()
         dbe.eth.ethMac[macId].disableMacLoopback()
-        dbe.eth.ethMacIpAdapter[macId].releaseHardResetEthernetMacIpDatapath()
         valid_arg=True
 
     if (args.eth_xcvrs_loopback_enable!=None):
@@ -386,10 +382,8 @@ if __name__=="__main__":
         if(macId!=0):
           raise Exception("Only macId 0 is support for loopbacks at present.")
         # Enable the MAC loopback for Eth MAC 0
-        dbe.eth.ethMac[macId].applyAllSoftResets()
         for xcvrId in range(dbe.eth.numAttachedXcvrs[macId]):
           dbe.eth.ethXcvrs[macId][xcvrId].enableLoopback()
-        dbe.eth.ethMac[macId].releaseAllSoftResets()
         valid_arg=True
 
     if (args.eth_xcvrs_loopback_disable!=None):
@@ -397,10 +391,8 @@ if __name__=="__main__":
         if(macId!=0):
           raise Exception("Only macId 0 is support for loopbacks at present.")
         # Enable the MAC loopback for Eth MAC 0
-        dbe.eth.ethMac[macId].applyAllSoftResets()
         for xcvrId in range(dbe.eth.numAttachedXcvrs[macId]):
           dbe.eth.ethXcvrs[macId][xcvrId].disableLoopback()
-        dbe.eth.ethMac[macId].releaseAllSoftResets()
         valid_arg=True
 
     if (args.eth_mac_tx_stats!=None):

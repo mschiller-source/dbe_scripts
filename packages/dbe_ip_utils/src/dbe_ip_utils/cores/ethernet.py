@@ -125,23 +125,28 @@ class EthernetMacIpAdapter(Core):
       raise Exception(f"Upper address {upperAddr:#0X} is out of the range supported by {eth_mac_ip_adapter_mm.ETH_MAC_IP_ADAPTER_XCVR_REGS_CTRL_AVL_ADDR_EXT_WIDTH} bits for address extension")
     self.readModifyWrite(eth_mac_ip_adapter_mm.ADDR_ETH_MAC_IP_ADAPTER_XCVR_REGS_CTRL_AVL_ADDR_EXT, upperAddr, eth_mac_ip_adapter_mm.ETH_MAC_IP_ADAPTER_XCVR_REGS_CTRL_AVL_ADDR_EXT_OFFSET, eth_mac_ip_adapter_mm.ETH_MAC_IP_ADAPTER_XCVR_REGS_CTRL_AVL_ADDR_EXT_WIDTH)
 
-  # Useful when making a configuration from the regs which often require a hard reset to execute
-  def applyHardResetEthernetMacIpDatapath(self):
-    # Notably don't reset the reconfig AXI IF
+  def applyEthernetMacIpGlobalReset(self):
     # Reset 1 = MAC IP arst_n
+    self.axiResets.applyReset(1)
+
+  def releaseEthernetMacIpGlobalReset(self):
+    # Reset 1 = MAC IP arst_n
+    self.axiResets.releaseReset(1)
+
+  def applyEthernetMacIpTxReset(self):
     # Reset 2 = MAC IP tx_arst_n
-    # Reset 3 = MAC IP rx_arst_n
-    #self.axiResets.applyReset(1)
     self.axiResets.applyReset(2)
+
+  def releaseEthernetMacIpTxReset(self):
+    # Reset 2 = MAC IP tx_arst_n
+    self.axiResets.releaseReset(2)
+
+  def applyEthernetMacIpRxReset(self):
+    # Reset 3 = MAC IP rx_arst_n
     self.axiResets.applyReset(3)
 
-  def releaseHardResetEthernetMacIpDatapath(self):
-    # Notably the reconfig AXI IF was not reset
-    # Reset 1 = MAC IP arst_n
-    # Reset 2 = MAC IP tx_arst_n
+  def releaseEthernetMacIpRxReset(self):
     # Reset 3 = MAC IP rx_arst_n
-    self.axiResets.releaseReset(1)
-    self.axiResets.releaseReset(2)
     self.axiResets.releaseReset(3)
 
   # Enables both the TX and RX function to attached Ethernet MAC IP
@@ -361,19 +366,39 @@ class EthernetMac(Core):
     rdData = self.read(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_RESET_STATUS)
     return vectorize(rdData,self.regWidth)
 
-  def applyAllSoftResets(self):
-    self.debugMsg(f"Applying soft resets to Eth MAC {self.ethMacId}.")
+  def applyCsrSoftReset(self):
+    self.debugMsg(f"Applying CSR soft reset to Eth MAC {self.ethMacId}.")
     wrData = 0
-    #wrData = regCompile(wrData,1,eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_EIO_SYS_RST_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_EIO_SYS_RST_WIDTH, self.regWidth)
+    wrData = regCompile(wrData,1,eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_EIO_SYS_RST_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_EIO_SYS_RST_WIDTH, self.regWidth)
+    self.write(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_SOFT_RESET_CTRL,wrData)
+
+  def applyTxSoftReset(self):
+    self.debugMsg(f"Applying Tx soft reset to Eth MAC {self.ethMacId}.")
+    wrData = 0
     wrData = regCompile(wrData,1,eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_TX_RST_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_TX_RST_WIDTH, self.regWidth)
+    self.write(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_SOFT_RESET_CTRL,wrData)
+
+  def applyRxSoftReset(self):
+    self.debugMsg(f"Applying Rx soft reset to Eth MAC {self.ethMacId}.")
+    wrData = 0
     wrData = regCompile(wrData,1,eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_RX_RST_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_RX_RST_WIDTH, self.regWidth)
     self.write(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_SOFT_RESET_CTRL,wrData)
 
-  def releaseAllSoftResets(self):
-    self.debugMsg(f"Removing soft resets from Eth MAC {self.ethMacId}.")
+  def releaseCsrSoftReset(self):
+    self.debugMsg(f"Releaseing CSR soft reset to Eth MAC {self.ethMacId}.")
     wrData = 0
     wrData = regCompile(wrData,0,eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_EIO_SYS_RST_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_EIO_SYS_RST_WIDTH, self.regWidth)
+    self.write(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_SOFT_RESET_CTRL,wrData)
+
+  def releaseTxSoftReset(self):
+    self.debugMsg(f"Releaseing Tx soft reset to Eth MAC {self.ethMacId}.")
+    wrData = 0
     wrData = regCompile(wrData,0,eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_TX_RST_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_TX_RST_WIDTH, self.regWidth)
+    self.write(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_SOFT_RESET_CTRL,wrData)
+
+  def releaseRxSoftReset(self):
+    self.debugMsg(f"Releaseing Rx soft reset to Eth MAC {self.ethMacId}.")
+    wrData = 0
     wrData = regCompile(wrData,0,eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_RX_RST_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_SOFT_RESET_CTRL_RX_RST_WIDTH, self.regWidth)
     self.write(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_SOFT_RESET_CTRL,wrData)
 
@@ -402,36 +427,36 @@ class EthernetMac(Core):
   def enableMacLoopback(self):
     # Per the Eth MAC IP reg map, resets (i_rst_n is what it calls for) should be applied before the loopback config is changed
     # Hopefully soft resets are sufficient so this class doesn't need to cooperate with the Eth MAC IP Adapter
-    self.applyAllSoftResets()
+    self.applyRxSoftResets()
     # mac_lb_mode 0 --> Normal operations
     # mac_lb_mode 1 --> MAC TX to MAC RX
     self.readModifyWrite(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_RXMAC_EHIP_CFG, 1, eth_mac_mm.ETH_MAC_IP_REGS_RXMAC_EHIP_CFG_MAC_LB_MODE_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_RXMAC_EHIP_CFG_MAC_LB_MODE_WIDTH, self.regWidth)
-    self.releaseAllSoftResets()
+    self.releaseRxSoftResets()
 
   def disableMacLoopback(self):
     # Per the Eth MAC IP reg map, resets (i_rst_n is what it calls for) should be applied before the loopback config is changed
     # Hopefully soft resets are sufficient so this class doesn't need to cooperate with the Eth MAC IP Adapter
-    self.applyAllSoftResets()
+    self.applyRxSoftResets()
     # mac_lb_mode 0 --> Normal operations
     # mac_lb_mode 1 --> MAC TX to MAC RX
     self.readModifyWrite(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_RXMAC_EHIP_CFG, 0, eth_mac_mm.ETH_MAC_IP_REGS_RXMAC_EHIP_CFG_MAC_LB_MODE_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_RXMAC_EHIP_CFG_MAC_LB_MODE_WIDTH, self.regWidth)
-    self.releaseAllSoftResets()
+    self.releaseRxSoftResets()
 
   def enableAllXcvrLoopbacks(self):
     # Per the Eth MAC IP reg map, resets (i_rst_n is what it calls for) should be applied before the loopback config is changed
     # Hopefully soft resets are sufficient so this class doesn't need to cooperate with the Eth MAC IP Adapter
-    self.applyAllSoftResets()
+    self.applyRxSoftResets()
     for xcvr in range(self.numLanes):
       self.readModifyWrite(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_XCVR_LBPK+xcvr*self.xcvrRegSize, 1, eth_mac_mm.ETH_MAC_IP_REGS_XCVR_LBPK_LPBK_EN_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_XCVR_LBPK_LPBK_EN_WIDTH, self.regWidth)
-    self.releaseAllSoftResets()
+    self.releaseRxSoftResets()
 
   def disableAllXcvrLoopbacks(self):
     # Per the Eth MAC IP reg map, resets (i_rst_n is what it calls for) should be applied before the loopback config is changed
     # Hopefully soft resets are sufficient so this class doesn't need to cooperate with the Eth MAC IP Adapter
-    self.applyAllSoftResets()
+    self.applyRxSoftResets()
     for xcvr in range(self.numLanes):
       self.readModifyWrite(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_XCVR_LBPK+xcvr*self.xcvrRegSize, 0, eth_mac_mm.ETH_MAC_IP_REGS_XCVR_LBPK_LPBK_EN_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_XCVR_LBPK_LPBK_EN_WIDTH, self.regWidth)
-    self.releaseAllSoftResets()
+    self.releaseRxSoftResets()
 
   def getStatusInfo(self)->str:
     config = ""
