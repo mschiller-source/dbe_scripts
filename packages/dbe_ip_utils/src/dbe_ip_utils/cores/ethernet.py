@@ -427,36 +427,34 @@ class EthernetMac(Core):
   def enableMacLoopback(self):
     # Per the Eth MAC IP reg map, resets (i_rst_n is what it calls for) should be applied before the loopback config is changed
     # Hopefully soft resets are sufficient so this class doesn't need to cooperate with the Eth MAC IP Adapter
-    self.applyRxSoftResets()
     # mac_lb_mode 0 --> Normal operations
     # mac_lb_mode 1 --> MAC TX to MAC RX
     self.readModifyWrite(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_RXMAC_EHIP_CFG, 1, eth_mac_mm.ETH_MAC_IP_REGS_RXMAC_EHIP_CFG_MAC_LB_MODE_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_RXMAC_EHIP_CFG_MAC_LB_MODE_WIDTH, self.regWidth)
-    self.releaseRxSoftResets()
 
   def disableMacLoopback(self):
     # Per the Eth MAC IP reg map, resets (i_rst_n is what it calls for) should be applied before the loopback config is changed
     # Hopefully soft resets are sufficient so this class doesn't need to cooperate with the Eth MAC IP Adapter
-    self.applyRxSoftResets()
+    self.applyRxSoftReset()
     # mac_lb_mode 0 --> Normal operations
     # mac_lb_mode 1 --> MAC TX to MAC RX
     self.readModifyWrite(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_RXMAC_EHIP_CFG, 0, eth_mac_mm.ETH_MAC_IP_REGS_RXMAC_EHIP_CFG_MAC_LB_MODE_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_RXMAC_EHIP_CFG_MAC_LB_MODE_WIDTH, self.regWidth)
-    self.releaseRxSoftResets()
+    self.releaseRxSoftReset()
 
   def enableAllXcvrLoopbacks(self):
     # Per the Eth MAC IP reg map, resets (i_rst_n is what it calls for) should be applied before the loopback config is changed
     # Hopefully soft resets are sufficient so this class doesn't need to cooperate with the Eth MAC IP Adapter
-    self.applyRxSoftResets()
+    self.applyRxSoftReset()
     for xcvr in range(self.numLanes):
       self.readModifyWrite(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_XCVR_LBPK+xcvr*self.xcvrRegSize, 1, eth_mac_mm.ETH_MAC_IP_REGS_XCVR_LBPK_LPBK_EN_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_XCVR_LBPK_LPBK_EN_WIDTH, self.regWidth)
-    self.releaseRxSoftResets()
+    self.releaseRxSoftReset()
 
   def disableAllXcvrLoopbacks(self):
     # Per the Eth MAC IP reg map, resets (i_rst_n is what it calls for) should be applied before the loopback config is changed
     # Hopefully soft resets are sufficient so this class doesn't need to cooperate with the Eth MAC IP Adapter
-    self.applyRxSoftResets()
+    self.applyRxSoftReset()
     for xcvr in range(self.numLanes):
       self.readModifyWrite(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_XCVR_LBPK+xcvr*self.xcvrRegSize, 0, eth_mac_mm.ETH_MAC_IP_REGS_XCVR_LBPK_LPBK_EN_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_XCVR_LBPK_LPBK_EN_WIDTH, self.regWidth)
-    self.releaseRxSoftResets()
+    self.releaseRxSoftReset()
 
   def getStatusInfo(self)->str:
     config = ""
@@ -531,43 +529,109 @@ class EthernetMac(Core):
     self.clearTxStats()
     self.clearRxStats()
 
-  def getTxCount1519BytesToMaxBytes(self)->int:
+  def getTxFragmentsCount(self)->int:
+    return self._read64bitCounter(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_TX_FRAGMENTS_HI, eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_TX_FRAGMENTS_LO)
+
+  def getTxJabbersCount(self)->int:
+    return self._read64bitCounter(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_TX_JABBERS_HI, eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_TX_JABBERS_LO)
+
+  def getTxFcsErrsCount(self)->int:
+    return self._read64bitCounter(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_TX_FCS_ERRS_HI, eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_TX_FCS_ERRS_LO)
+
+  def getTxCount64Bytes(self)->int:
+    return self._read64bitCounter(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_TX_64B_HI, eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_TX_64B_LO)
+
+  def getTxCount65BytesTo127Bytes(self)->int:
+    return self._read64bitCounter(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_TX_65B_TO_127B_HI, eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_TX_65B_TO_127B_LO)
+
+  def getTxCount128BytesTo255Bytes(self)->int:
+    return self._read64bitCounter(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_TX_128B_TO_255B_HI, eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_TX_128B_TO_255B_LO)
+
+  def getTxCount256BytesTo511Bytes(self)->int:
+    return self._read64bitCounter(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_TX_256B_TO_511B_HI, eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_TX_256B_TO_511B_LO)
+
+  def getTxCount512BytesTo1023Bytes(self)->int:
+    return self._read64bitCounter(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_TX_512B_TO_1023B_HI, eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_TX_512B_TO_1023B_LO)
+
+  def getTxCount1024BytesTo1518Bytes(self)->int:
+    return self._read64bitCounter(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_TX_1024B_TO_1518B_HI, eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_TX_1024B_TO_1518B_LO)
+
+  def getTxCount1519BytesToMtuBytes(self)->int:
     return self._read64bitCounter(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_TX_1519B_TO_MAXB_HI, eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_TX_1519B_TO_MAXB_LO)
 
-  def getUnicastTxCount(self)->int:
-    return self._read64bitCounter(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_TX_UCAST_DATA_OK_HI, eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_TX_UCAST_DATA_OK_LO)
+  def getTxDroppedCount(self)->int:
+    return self._read64bitCounter(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_TX_DROPPED_HI, eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_TX_DROPPED_LO)
 
   def getTxStatsInfo(self)->str:
     self.freezeTxStats()
     txStatsStr =  f"---------------------------------\n"
     txStatsStr += f"Eth MAC {self.ethMacId} TX Stats\n"
     txStatsStr += f"---------------------------------\n"
-    txStatsStr += f"These stats are read live which means\n"
-    txStatsStr += f"the counters continue to increment\n"
-    txStatsStr += f"as this function executes.\n"
-    txStatsStr += f"---------------------------------\n"
-    txStatsStr += f"TX PKts (1519 Bytes to Max): {self.getTxCount1519BytesToMaxBytes()}\n"
-    txStatsStr += f"TX PKts (unicast):           {self.getUnicastTxCount()}\n"
+    txStatsStr += f"TX Fragments (Less than 64 Bytes):   {self.getTxFragmentsCount()}\n"
+    txStatsStr += f"TX Pkts (64 Byes):                   {self.getTxCount64Bytes()}\n"
+    txStatsStr += f"TX PKts (65 Bytes to 127 Bytes):     {self.getTxCount65BytesTo127Bytes()}\n"
+    txStatsStr += f"TX PKts (128 Bytes to 255 Bytes):    {self.getTxCount128BytesTo255Bytes()}\n"
+    txStatsStr += f"TX PKts (256 Bytes to 511 Bytes):    {self.getTxCount256BytesTo511Bytes()}\n"
+    txStatsStr += f"TX PKts (512 Bytes to 1023 Bytes):   {self.getTxCount512BytesTo1023Bytes()}\n"
+    txStatsStr += f"TX PKts (1024 Bytes to 1518 Bytes):  {self.getTxCount1024BytesTo1518Bytes()}\n"
+    txStatsStr += f"TX PKts (1519 Bytes to MTU):         {self.getTxCount1519BytesToMtuBytes()}\n"
+    txStatsStr += f"TX Jabbers (Greater than MTU):       {self.getTxJabbersCount()}\n"
+    txStatsStr += f"TX Dropped:                          {self.getTxDroppedCount()}\n"
     self.unfreezeTxStats()
     return txStatsStr
 
-  def getRxCount1519BytesToMaxBytes(self)->int:
+  def getRxFragmentsCount(self)->int:
+    return self._read64bitCounter(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_RX_FRAGMENTS_HI, eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_RX_FRAGMENTS_LO)
+
+  def getRxJabbersCount(self)->int:
+    return self._read64bitCounter(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_RX_JABBERS_HI, eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_RX_JABBERS_LO)
+
+  def getRxFcsErrsCount(self)->int:
+    return self._read64bitCounter(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_RX_FCS_ERRS_HI, eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_RX_FCS_ERRS_LO)
+
+  def getRxCount64Bytes(self)->int:
+    return self._read64bitCounter(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_RX_64B_HI, eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_RX_64B_LO)
+
+  def getRxCount65BytesTo127Bytes(self)->int:
+    return self._read64bitCounter(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_RX_65B_TO_127B_HI, eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_RX_65B_TO_127B_LO)
+
+  def getRxCount128BytesTo255Bytes(self)->int:
+    return self._read64bitCounter(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_RX_128B_TO_255B_HI, eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_RX_128B_TO_255B_LO)
+
+  def getRxCount256BytesTo511Bytes(self)->int:
+    return self._read64bitCounter(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_RX_256B_TO_511B_HI, eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_RX_256B_TO_511B_LO)
+
+  def getRxCount512BytesTo1023Bytes(self)->int:
+    return self._read64bitCounter(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_RX_512B_TO_1023B_HI, eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_RX_512B_TO_1023B_LO)
+
+  def getRxCount1024BytesTo1518Bytes(self)->int:
+    return self._read64bitCounter(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_RX_1024B_TO_1518B_HI, eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_RX_1024B_TO_1518B_LO)
+
+  def getRxCount1519BytesToMtuBytes(self)->int:
     return self._read64bitCounter(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_RX_1519B_TO_MAXB_HI, eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_RX_1519B_TO_MAXB_LO)
 
-  def getUnicastRxCount(self)->int:
-    return self._read64bitCounter(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_RX_UCAST_DATA_OK_HI, eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_RX_UCAST_DATA_OK_LO)
+  def getRxFcsErrCount(self)->int:
+    return self._read64bitCounter(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_RX_FCS_ERRS_HI, eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_RX_FCS_ERRS_LO)
+
+  def getRxDroppedCount(self)->int:
+    return self._read64bitCounter(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_RX_DROPPED_HI, eth_mac_mm.ADDR_ETH_MAC_IP_REGS_CNTR_RX_DROPPED_LO)
 
   def getRxStatsInfo(self)->str:
     self.freezeRxStats()
     rxStatsStr =  f"---------------------------------\n"
     rxStatsStr += f"Eth MAC {self.ethMacId} RX Stats\n"
     rxStatsStr += f"---------------------------------\n"
-    rxStatsStr += f"These stats are read live which means\n"
-    rxStatsStr += f"the counters continue to increment\n"
-    rxStatsStr += f"as this function executes.\n"
-    rxStatsStr += f"---------------------------------\n"
-    rxStatsStr += f"RX PKts (1519 Bytes to Max): {self.getRxCount1519BytesToMaxBytes()}\n"
-    rxStatsStr += f"RX PKts (unicast):           {self.getUnicastRxCount()}\n"
+    rxStatsStr += f"RX Fragments (Less than 64 Bytes):   {self.getRxFragmentsCount()}\n"
+    rxStatsStr += f"RX Pkts (64 Byes):                   {self.getRxCount64Bytes()}\n"
+    rxStatsStr += f"RX PKts (65 Bytes to 127 Bytes):     {self.getRxCount65BytesTo127Bytes()}\n"
+    rxStatsStr += f"RX PKts (128 Bytes to 255 Bytes):    {self.getRxCount128BytesTo255Bytes()}\n"
+    rxStatsStr += f"RX PKts (256 Bytes to 511 Bytes):    {self.getRxCount256BytesTo511Bytes()}\n"
+    rxStatsStr += f"RX PKts (512 Bytes to 1023 Bytes):   {self.getRxCount512BytesTo1023Bytes()}\n"
+    rxStatsStr += f"RX PKts (1024 Bytes to 1518 Bytes):  {self.getRxCount1024BytesTo1518Bytes()}\n"
+    rxStatsStr += f"RX PKts (1519 Bytes to MTU):         {self.getRxCount1519BytesToMtuBytes()}\n"
+    rxStatsStr += f"RX Jabbers (Greater than MTU):       {self.getRxJabbersCount()}\n"
+    rxStatsStr += f"RX FCS Errors:                       {self.getRxFcsErrCount()}\n"
+    rxStatsStr += f"RX Dropped:                          {self.getRxDroppedCount()}\n"
     self.unfreezeRxStats()
     return rxStatsStr
 
