@@ -102,8 +102,8 @@ def getBasicGenConfig(genId:int, numGenStreams:int)->OutputPacketizerConfig:
         basicGenConfig.genConfig.internalClientConfigs[1].queueUpdateCycles = 17
         basicGenConfig.genConfig.internalClientConfigs[1].queueUpdateBytes = 1008
         
-        basicGenConfig.genConfig.schedGenMode = 1 # Packet-based Limits
-        basicGenConfig.genConfig.schedGenLimit = 1 # Number of packets to generate
+        basicGenConfig.genConfig.schedGenMode = 0 # Packet-based Limits
+        basicGenConfig.genConfig.schedGenLimit = 0 # Number of packets to generate
     else:
         raise Exception(f"DBE FPGA currently only implements {len(dbe.outputPacketizer)} Output packetizer; Output Packetizer with genId={genId} currently unsupported.")
 
@@ -401,8 +401,10 @@ if __name__=="__main__":
         if(macId!=0):
           raise Exception("Only macId 0 is support for loopbacks at present.")
         # Enable the MAC loopback for Eth MAC 0
+        dbe.eth.ethMac[macId].applyRxSoftReset()
         for xcvrId in range(dbe.eth.numAttachedXcvrs[macId]):
           dbe.eth.ethXcvrs[macId][xcvrId].enableLoopback()
+        dbe.eth.ethMac[macId].releaseRxSoftReset()
         valid_arg=True
 
     if (args.eth_xcvrs_loopback_disable!=None):
@@ -410,8 +412,10 @@ if __name__=="__main__":
         if(macId!=0):
           raise Exception("Only macId 0 is support for loopbacks at present.")
         # Enable the MAC loopback for Eth MAC 0
+        dbe.eth.ethMac[macId].applyRxSoftReset()
         for xcvrId in range(dbe.eth.numAttachedXcvrs[macId]):
           dbe.eth.ethXcvrs[macId][xcvrId].disableLoopback()
+        dbe.eth.ethMac[macId].releaseRxSoftReset()
         valid_arg=True
 
     if (args.eth_mac_tx_stats!=None):
@@ -596,10 +600,10 @@ if __name__=="__main__":
         print(f"All stats cleared for DBE Switch")
 
         # Enable the MAC loopback for Eth MAC 0
-        dbe.eth.ethMac[0].applyAllSoftResets()
+        dbe.eth.ethMac[macId].applyRxSoftReset()
         for xcvrId in range(dbe.eth.numAttachedXcvrs[0]):
           dbe.eth.ethXcvrs[0][xcvrId].enableLoopback()
-        dbe.eth.ethMac[0].releaseAllSoftResets()
+        dbe.eth.ethMac[macId].releaseRxSoftReset()
 
         # Start each output packetizer
         for genId in range(C_NUM_GENS):
