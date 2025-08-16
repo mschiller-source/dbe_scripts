@@ -85,6 +85,25 @@ def getBasicGenConfig(genId:int, numGenStreams:int)->OutputPacketizerConfig:
                 basicGenConfig.streamConfigs[stream].egrPortId            = 0
                 basicGenConfig.streamConfigs[stream].broadcast            = 0
                 basicGenConfig.streamConfigs[stream].snoop                = 0
+
+        # Initialize the generation config
+        basicGenConfig.addGenConfig(OutputPacketizerGenConfig(numInternalClients=2))
+        basicGenConfig.genConfig.internalClientConfigs[0].genMode = 0
+        basicGenConfig.genConfig.internalClientConfigs[0].genNumStreams = 32
+        basicGenConfig.genConfig.internalClientConfigs[0].genStartStreamId = 0
+        basicGenConfig.genConfig.internalClientConfigs[0].genLimit = 0
+        basicGenConfig.genConfig.internalClientConfigs[0].queueUpdateCycles = 17
+        basicGenConfig.genConfig.internalClientConfigs[0].queueUpdateBytes = 1008
+        
+        basicGenConfig.genConfig.internalClientConfigs[1].genMode = 0
+        basicGenConfig.genConfig.internalClientConfigs[1].genNumStreams = 32
+        basicGenConfig.genConfig.internalClientConfigs[1].genStartStreamId = 32
+        basicGenConfig.genConfig.internalClientConfigs[1].genLimit = 0
+        basicGenConfig.genConfig.internalClientConfigs[1].queueUpdateCycles = 17
+        basicGenConfig.genConfig.internalClientConfigs[1].queueUpdateBytes = 1008
+        
+        basicGenConfig.genConfig.schedGenMode = 1 # Packet-based Limits
+        basicGenConfig.genConfig.schedGenLimit = 1 # Number of packets to generate
     else:
         raise Exception(f"DBE FPGA currently only implements {len(dbe.outputPacketizer)} Output packetizer; Output Packetizer with genId={genId} currently unsupported.")
 
@@ -468,8 +487,8 @@ if __name__=="__main__":
     if (args.gen_enable!=None):
         genId = int(args.gen_enable)
         try:
-            dbe.outputPacketizer[genId].enable()
-            genRunning = dbe.outputPacketizer[genId].isRunning()
+            dbe.outputPacketizer[genId].enableAll()
+            genRunning = dbe.outputPacketizer[genId].areAnyRunning()
             if(genRunning):
                 print(f"Output packetizer {genId} is running.")
             else:
@@ -483,9 +502,9 @@ if __name__=="__main__":
     if (args.gen_disable!=None):
         genId = int(args.gen_disable)
         try:
-            dbe.outputPacketizer[genId].disable()
+            dbe.outputPacketizer[genId].disableAll()
             print(f"Output packetizer {genId} disabled")
-            genRunning = dbe.outputPacketizer[genId].isRunning()
+            genRunning = dbe.outputPacketizer[genId].areAnyRunning()
             if(not genRunning):
                 print(f"Output packetizer {genId} stopped.")
             else:
@@ -585,8 +604,8 @@ if __name__=="__main__":
         # Start each output packetizer
         for genId in range(C_NUM_GENS):
             try:
-                dbe.outputPacketizer[genId].enable()
-                genRunning = dbe.outputPacketizer[genId].isRunning()
+                dbe.outputPacketizer[genId].enableAll()
+                genRunning = dbe.outputPacketizer[genId].areAnyRunning()
                 if(genRunning):
                     print(f"Output packetizer {genId} is running.")
                 else:
@@ -598,7 +617,7 @@ if __name__=="__main__":
 
         valid_arg=True
 
-    if(args.poll_data_path_stats):
+    if(args.data_path_stats):
         refresh = True
         for portId in range(C_NUM_SWITCH_PORTS):
             statsFuncList.append((dbe.switch.getIngPortStatsInfo, {"ingPortId" : portId, "refresh" : refresh}))

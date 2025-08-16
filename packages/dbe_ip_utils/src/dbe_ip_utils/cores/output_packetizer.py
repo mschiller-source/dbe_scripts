@@ -119,12 +119,62 @@ class OutputPacketizerStreamConfig:
     streamConfigStr += f"self.snoop       = {self.snoop}\n"
     return streamConfigStr
 
+# Container class for DBE Output Packetizer Internal Client parameters
+class OutputPacketizerInternalClientConfig:
+  def __init__(self, clientId:int):
+    self.clientId = clientId
+    self.genMode = 0
+    self.genNumStreams = 0
+    self.genStartStreamId = 0
+    self.genLimit = 0
+    self.queueUpdateCycles = 0
+    self.queueUpdateBytes = 0
+
+  def __str__(self):
+    print("Trying to make Internal Client Gen Config string")
+    clientConfigStr = f"Internal Client {self.clientId} Generation Config\n"
+    clientConfigStr += f"self.genMode           = {self.genMode}\n"
+    clientConfigStr += f"self.genNumStreams     = {self.genNumStreams}\n"
+    clientConfigStr += f"self.genStartStreamId  = {self.genStartStreamId}\n"
+    clientConfigStr += f"self.genLimit          = {self.genLimit}\n"
+    clientConfigStr += f"self.queueUpdateCycles = {self.queueUpdateCycles}\n"
+    clientConfigStr += f"self.queueuPdateBytes  = {self.queueUpdateBytes}\n"
+    return clientConfigStr
+
+# Container class for DBE Output Packetizer parameters that control packet generation including:
+#  - Internal clients (if they exist)
+#  - Scheduler
+#  - Packet Generator
+class OutputPacketizerGenConfig:
+  def __init__(self, numInternalClients:int):
+    self.numInternalClients = numInternalClients
+    self.internalClientConfigs = [None] * numInternalClients
+    for clientId in range(self.numInternalClients):
+      self.internalClientConfigs[clientId] = OutputPacketizerInternalClientConfig(clientId)
+    self.schedGenMode = 0
+    self.schedGenLimit = 0
+
+  def __str__(self):
+    print("Trying to make Gen Config string")
+    genConfigStr = f"All Generation Config\n"
+    for clientId in range(self.numInternalClients):
+      print(f"Client {clientId}")
+      clientGenConfig = self.internalClientConfigs[clientId]
+      genConfigStr += str(clientGenConfig)
+    genConfigStr += f"Sched Generation Config\n"
+    genConfigStr += f"self.schedGenMode = {self.schedGenMode}\n"
+    genConfigStr += f"self.schedGenLimit = {self.schedGenLimit}\n"
+    return genConfigStr
 
 # Container class for all DBE Output Packetizer Config
 class OutputPacketizerConfig:
   def __init__(self):
+    self.genConfig = None
     self.egressPortConfigs = []
     self.streamConfigs = []
+
+  def addGenConfig(self, genConfig:OutputPacketizerGenConfig):
+    self.genConfig = genConfig
 
   def addEgressPortConfig(self, egressPortConfig:OutputPacketizerEgressPortConfig):
     self.egressPortConfigs.append(egressPortConfig)
@@ -142,8 +192,9 @@ class OutputPacketizerConfig:
       configStr += f"self.streamConfigs[...] = \n"
       configStr += str(stream)
 
-    return configStr
+    configStr += str(self.genConfig)
 
+    return configStr
 
 class OutputPacketizer(Core):
   def __init__(self, outputPacketizerAddrOffset, fpgaWrFunction, fpgaRdFunction, generatorId:int):
@@ -156,30 +207,90 @@ class OutputPacketizer(Core):
     self.egressPortConfigAddrOffset = gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_1_MAC_DA_LO - gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_MAC_DA_LO
     self.streamConfigAddrOffset = gen_mm.ADDR_STREAM_CONFIG_STREAMS_1 - gen_mm.ADDR_STREAM_CONFIG_STREAMS_0
 
-  def getEgressPortConfigAddrOffset(self, egressPortId:int)->int:
+  ########################################
+  # Internal Help Functions
+  ########################################
+  def _getEgressPortConfigAddrOffset(self, egressPortId:int)->int:
     return (self.egressPortConfigAddrOffset * egressPortId)
 
-  def isRunning(self)->bool:
-    return self.read(gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_GEN_STATUS, gen_mm.DBE_OUTPUT_PACKETIZER_GEN_STATUS_RUNNING_OFFSET, gen_mm.DBE_OUTPUT_PACKETIZER_GEN_STATUS_RUNNING_WIDTH)
+  ########################################
+  # Enable/Disable/Running Functions
+  ########################################
+  def isInternalClient0Running(self)->bool:
+    return self.read(gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_PACKETIZER_CTRL, gen_mm.DBE_OUTPUT_PACKETIZER_PACKETIZER_STATUS_INTERNAL_CLIENT_0_RUNNING_OFFSET, gen_mm.DBE_OUTPUT_PACKETIZER_PACKETIZER_STATUS_INTERNAL_CLIENT_0_RUNNING_WIDTH)
 
-  def enable(self):
-    self.readModifyWrite(gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_GEN_CTRL, 1, gen_mm.DBE_OUTPUT_PACKETIZER_GEN_CTRL_ENABLE_OFFSET, gen_mm.DBE_OUTPUT_PACKETIZER_GEN_CTRL_ENABLE_WIDTH, self.regWidth)
+  def internalClient0Enable(self):
+    self.readModifyWrite(gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_PACKETIZER_CTRL, 1, gen_mm.DBE_OUTPUT_PACKETIZER_PACKETIZER_CTRL_INTERNAL_CLIENT_0_ENABLE_OFFSET, gen_mm.DBE_OUTPUT_PACKETIZER_PACKETIZER_CTRL_INTERNAL_CLIENT_0_ENABLE_WIDTH, self.regWidth)
 
-  def disable(self):
-    self.readModifyWrite(gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_GEN_CTRL, 0, gen_mm.DBE_OUTPUT_PACKETIZER_GEN_CTRL_ENABLE_OFFSET, gen_mm.DBE_OUTPUT_PACKETIZER_GEN_CTRL_ENABLE_WIDTH, self.regWidth)
+  def internalClient0Disable(self):
+    self.readModifyWrite(gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_PACKETIZER_CTRL, 0, gen_mm.DBE_OUTPUT_PACKETIZER_PACKETIZER_CTRL_INTERNAL_CLIENT_0_ENABLE_OFFSET, gen_mm.DBE_OUTPUT_PACKETIZER_PACKETIZER_CTRL_INTERNAL_CLIENT_0_ENABLE_WIDTH, self.regWidth)
 
+  def isInternalClient1Running(self)->bool:
+    return self.read(gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_PACKETIZER_CTRL, gen_mm.DBE_OUTPUT_PACKETIZER_PACKETIZER_STATUS_INTERNAL_CLIENT_1_RUNNING_OFFSET, gen_mm.DBE_OUTPUT_PACKETIZER_PACKETIZER_STATUS_INTERNAL_CLIENT_1_RUNNING_WIDTH)
+
+  def internalClient1Enable(self):
+    self.readModifyWrite(gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_PACKETIZER_CTRL, 1, gen_mm.DBE_OUTPUT_PACKETIZER_PACKETIZER_CTRL_INTERNAL_CLIENT_1_ENABLE_OFFSET, gen_mm.DBE_OUTPUT_PACKETIZER_PACKETIZER_CTRL_INTERNAL_CLIENT_1_ENABLE_WIDTH, self.regWidth)
+
+  def internalClient1Disable(self):
+    self.readModifyWrite(gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_PACKETIZER_CTRL, 0, gen_mm.DBE_OUTPUT_PACKETIZER_PACKETIZER_CTRL_INTERNAL_CLIENT_1_ENABLE_OFFSET, gen_mm.DBE_OUTPUT_PACKETIZER_PACKETIZER_CTRL_INTERNAL_CLIENT_1_ENABLE_WIDTH, self.regWidth)
+
+  def isSchedRunning(self)->bool:
+    return self.read(gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_PACKETIZER_CTRL, gen_mm.DBE_OUTPUT_PACKETIZER_PACKETIZER_STATUS_SCHED_RUNNING_OFFSET, gen_mm.DBE_OUTPUT_PACKETIZER_PACKETIZER_STATUS_SCHED_RUNNING_WIDTH)
+
+  def schedEnable(self):
+    self.readModifyWrite(gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_PACKETIZER_CTRL, 1, gen_mm.DBE_OUTPUT_PACKETIZER_PACKETIZER_CTRL_SCHED_ENABLE_OFFSET, gen_mm.DBE_OUTPUT_PACKETIZER_PACKETIZER_CTRL_SCHED_ENABLE_WIDTH, self.regWidth)
+
+  def schedDisable(self):
+    self.readModifyWrite(gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_PACKETIZER_CTRL, 0, gen_mm.DBE_OUTPUT_PACKETIZER_PACKETIZER_CTRL_SCHED_ENABLE_OFFSET, gen_mm.DBE_OUTPUT_PACKETIZER_PACKETIZER_CTRL_SCHED_ENABLE_WIDTH, self.regWidth)
+
+  def isGenRunning(self)->bool:
+    return self.read(gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_PACKETIZER_CTRL, gen_mm.DBE_OUTPUT_PACKETIZER_PACKETIZER_STATUS_GEN_RUNNING_OFFSET, gen_mm.DBE_OUTPUT_PACKETIZER_PACKETIZER_STATUS_GEN_RUNNING_WIDTH)
+
+  def genEnable(self):
+    self.readModifyWrite(gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_PACKETIZER_CTRL, 1, gen_mm.DBE_OUTPUT_PACKETIZER_PACKETIZER_CTRL_GEN_ENABLE_OFFSET, gen_mm.DBE_OUTPUT_PACKETIZER_PACKETIZER_CTRL_GEN_ENABLE_WIDTH, self.regWidth)
+
+  def genDisable(self):
+    self.readModifyWrite(gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_PACKETIZER_CTRL, 0, gen_mm.DBE_OUTPUT_PACKETIZER_PACKETIZER_CTRL_GEN_ENABLE_OFFSET, gen_mm.DBE_OUTPUT_PACKETIZER_PACKETIZER_CTRL_GEN_ENABLE_WIDTH, self.regWidth)
+
+  ########################################
+  # Generation Config
+  ########################################
+  def configClients(self, clientGenConfigs:list[OutputPacketizerInternalClientConfig]):
+    for clientId in range(len(clientGenConfigs)):
+      configWrData = 0
+      configWrData = regCompile(configWrData, clientGenConfigs[clientId].genNumStreams, gen_mm.DBE_OUTPUT_PACKETIZER_INTERNAL_CLIENTS_0_INTERNAL_CLIENT_CONFIG0_GEN_NUM_STREAMS_OFFSET, gen_mm.DBE_OUTPUT_PACKETIZER_INTERNAL_CLIENTS_0_INTERNAL_CLIENT_CONFIG0_GEN_NUM_STREAMS_WIDTH, self.regWidth)
+      configWrData = regCompile(configWrData, clientGenConfigs[clientId].genStartStreamId, gen_mm.DBE_OUTPUT_PACKETIZER_INTERNAL_CLIENTS_0_INTERNAL_CLIENT_CONFIG0_STARTING_STREAM_ID_OFFSET, gen_mm.DBE_OUTPUT_PACKETIZER_INTERNAL_CLIENTS_0_INTERNAL_CLIENT_CONFIG0_STARTING_STREAM_ID_WIDTH, self.regWidth)
+      configWrData = regCompile(configWrData, clientGenConfigs[clientId].genMode, gen_mm.DBE_OUTPUT_PACKETIZER_INTERNAL_CLIENTS_0_INTERNAL_CLIENT_CONFIG0_GEN_MODE_OFFSET, gen_mm.DBE_OUTPUT_PACKETIZER_INTERNAL_CLIENTS_0_INTERNAL_CLIENT_CONFIG0_STARTING_STREAM_ID_WIDTH, self.regWidth)
+      self.write(gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_INTERNAL_CLIENTS_0_INTERNAL_CLIENT_CONFIG0 + clientId*gen_mm.DBE_OUTPUT_PACKETIZER_INTERNAL_CLIENTS_0_SIZE, configWrData)
+
+      configWrData = 0
+      configWrData = regCompile(configWrData, clientGenConfigs[clientId].queueUpdateCycles, gen_mm.DBE_OUTPUT_PACKETIZER_INTERNAL_CLIENTS_0_INTERNAL_CLIENT_CONFIG1_QUEUE_UPDATE_CYCLES_OFFSET, gen_mm.DBE_OUTPUT_PACKETIZER_INTERNAL_CLIENTS_0_INTERNAL_CLIENT_CONFIG1_QUEUE_UPDATE_CYCLES_WIDTH, self.regWidth)
+      configWrData = regCompile(configWrData, clientGenConfigs[clientId].queueUpdateBytes, gen_mm.DBE_OUTPUT_PACKETIZER_INTERNAL_CLIENTS_0_INTERNAL_CLIENT_CONFIG1_QUEUE_UPDATE_BYTES_OFFSET, gen_mm.DBE_OUTPUT_PACKETIZER_INTERNAL_CLIENTS_0_INTERNAL_CLIENT_CONFIG1_QUEUE_UPDATE_BYTES_WIDTH, self.regWidth)
+      self.write(gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_INTERNAL_CLIENTS_0_INTERNAL_CLIENT_CONFIG1 + clientId*gen_mm.DBE_OUTPUT_PACKETIZER_INTERNAL_CLIENTS_0_SIZE, configWrData)
+
+      self.write(gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_INTERNAL_CLIENTS_0_INTERNAL_CLIENT_CONFIG2 + clientId*gen_mm.DBE_OUTPUT_PACKETIZER_INTERNAL_CLIENTS_0_SIZE, clientGenConfigs[clientId].genLimit)
+
+  def configSched(self,schedGenMode:int, schedGenLimit:int):
+    configWrData = 0
+    configWrData = regCompile(configWrData, schedGenMode, gen_mm.DBE_OUTPUT_PACKETIZER_SCHED_CONFIG0_GEN_MODE_OFFSET, gen_mm.DBE_OUTPUT_PACKETIZER_SCHED_CONFIG0_GEN_MODE_WIDTH, self.regWidth)
+    self.write(gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_SCHED_CONFIG0, configWrData)
+    self.write(gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_SCHED_CONFIG1, schedGenLimit)
+
+  ########################################
+  # Egress Port Config
+  ########################################
   def configEgressPortMacDa(self, egressPortId:int, macDa:int):
     macDaLo = regParse(macDa, 0, 32, 48)
     macDaHi = regParse(macDa, 32, 16, 48)
-    self.debugMsg(f"Egress Port Config Addr Offset: {self.getEgressPortConfigAddrOffset(egressPortId)}")
-    self.write(self.getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_MAC_DA_LO, macDaLo)
-    self.write(self.getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_MAC_DA_HI, macDaHi)
+    self.debugMsg(f"Egress Port Config Addr Offset: {self._getEgressPortConfigAddrOffset(egressPortId)}")
+    self.write(self._getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_MAC_DA_LO, macDaLo)
+    self.write(self._getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_MAC_DA_HI, macDaHi)
 
   def configEgressPortMacSa(self, egressPortId:int, macSa:int):
     macSaLo = regParse(macSa, 0, 32, 48)
     macSaHi = regParse(macSa, 32, 16, 48)
-    self.write(self.getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_MAC_SA_LO, macSaLo)
-    self.write(self.getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_MAC_SA_HI, macSaHi)
+    self.write(self._getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_MAC_SA_LO, macSaLo)
+    self.write(self._getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_MAC_SA_HI, macSaHi)
 
   def configEgressPortVlans(self, egressPortId:int, vlanTagCnt:int, vlan1:VlanConfig, vlan2:VlanConfig):
     # It doesn't matter if we use egress port 0/1 here because they are formatted exactly the same way via cheby repeats
@@ -197,34 +308,34 @@ class OutputPacketizer(Core):
     vlan2Reg = regCompile(vlan2Reg, vlan2.vid, gen_mm.DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_VLAN2_TAG_VLAN2_VID_OFFSET, gen_mm.DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_VLAN2_TAG_VLAN2_VID_WIDTH, self.regWidth)
 
     # Now use the correct egress port 0/1
-    self.write(self.getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_VLAN_TAG_STACK, vlanTagCnt)
-    self.write(self.getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_VLAN1_TAG, vlan1Reg)
-    self.write(self.getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_VLAN2_TAG, vlan2Reg)
+    self.write(self._getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_VLAN_TAG_STACK, vlanTagCnt)
+    self.write(self._getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_VLAN1_TAG, vlan1Reg)
+    self.write(self._getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_VLAN2_TAG, vlan2Reg)
 
   def configEgressPortEthertype(self, egressPortId:int, ethertype:int):
-    self.write(self.getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_ETHERTYPE, ethertype)
+    self.write(self._getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_ETHERTYPE, ethertype)
 
   def configEgressPortIpv4Dscp(self, egressPortId:int, dscp:int):
-    self.write(self.getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_IPV4_DSCP, dscp)
+    self.write(self._getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_IPV4_DSCP, dscp)
 
   def configEgressPortIpSa(self, egressPortId:int, ipSa:Ipv4AddrConfig):
     # When using asOctets, the most significant octet is element 0 and the least significant is element 3
     ipv4SaInt = int(ipSa)
     # Generator address ...IP_SA_0 is in reference to the least significant octet so start with ipSaOctets[3]
-    self.write(self.getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_IP_SA_0, ipv4SaInt)
+    self.write(self._getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_IP_SA_0, ipv4SaInt)
     # Addrs IP_SA_1 - IP_SA_3 only need for IPv6
-    #self.write(self.getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_IP_SA_1, ipSaOctets[2])
-    #self.write(self.getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_IP_SA_2, ipSaOctets[1])
-    #self.write(self.getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_IP_SA_3, ipSaOctets[0])
+    #self.write(self._getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_IP_SA_1, ipSaOctets[2])
+    #self.write(self._getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_IP_SA_2, ipSaOctets[1])
+    #self.write(self._getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_IP_SA_3, ipSaOctets[0])
 
   def configEgressPortUdpPorts(self, egressPortId:int, udpDp:int, udpSp:int):
     udpPortsReg = 0
     udpPortsReg = regCompile(udpPortsReg, udpDp, gen_mm.DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_UDP_PORTS_UDP_DST_PORT_OFFSET, gen_mm.DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_UDP_PORTS_UDP_DST_PORT_WIDTH, self.regWidth)
     udpPortsReg = regCompile(udpPortsReg, udpSp, gen_mm.DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_UDP_PORTS_UDP_SRC_PORT_OFFSET, gen_mm.DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_UDP_PORTS_UDP_SRC_PORT_WIDTH, self.regWidth)
-    self.write(self.getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_UDP_PORTS, udpPortsReg)
+    self.write(self._getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_UDP_PORTS, udpPortsReg)
 
   def configEgressPortTxRate(self, egressPortId:int, txRate:int):
-    self.write(self.getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_PORT_MAX_L2_RATE, txRate)
+    self.write(self._getEgressPortConfigAddrOffset(egressPortId) + gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_EGRESS_PORTS_0_PORT_MAX_L2_RATE, txRate)
 
   def configEgressPort(self, egressPortConfig:OutputPacketizerEgressPortConfig):
     self.configEgressPortMacDa(egressPortConfig.portId, egressPortConfig.macDa)
@@ -236,6 +347,9 @@ class OutputPacketizer(Core):
     self.configEgressPortUdpPorts(egressPortConfig.portId, egressPortConfig.udpDp, egressPortConfig.udpSp)
     self.configEgressPortTxRate(egressPortConfig.portId, egressPortConfig.txRate)
 
+  ########################################
+  # Stream Config
+  ########################################
   def getStreamConfigAddrOffset(self, streamId:int)->int:
     return gen_mm.ADDR_DBE_OUTPUT_PACKETIZER_STREAM_CONFIG + (self.streamConfigAddrOffset * streamId)
 
@@ -291,14 +405,17 @@ class OutputPacketizer(Core):
     self.configStreamEgress(streamConfig.streamId, streamConfig.egrPortId, streamConfig.broadcast, streamConfig.snoop)
     self.configStreamValid(streamConfig.streamId, streamConfig.streamValid)
 
+  ########################################
+  # Top Config
+  ########################################
   # This function updates all config associated with the packet generator including egress port and stream info.
   # To do this safely, this funciton disables generation of packets first. This prevents packets with a mix of
   # headers or potentially incompatible config from being accidentally transmitted.
   def configAll(self, config:OutputPacketizerConfig):
     # Disable generation first
     self.debugMsg(f"Disabling DBE Output Packetizer {self.generatorId} to change configuration; Must be manually re-enabled")
-    self.disable()
-    while self.isRunning():
+    self.disableAll()
+    while self.areAnyRunning():
       pass
 
     if(len(config.egressPortConfigs)>self.numEgressPorts):
@@ -319,3 +436,29 @@ class OutputPacketizer(Core):
     for streamConfig in config.streamConfigs:
       self.debugMsg(f"Starting config of Stream {streamConfig.streamId}")
       self.configStream(streamConfig)
+
+    # Configure Internal Clients
+    self.configClients(config.genConfig.internalClientConfigs)
+
+    # Configure Scheduler
+    self.configSched(config.genConfig.schedGenMode, config.genConfig.schedGenLimit)
+
+  def areAnyRunning(self):
+    client0Running = self.isInternalClient0Running()
+    client1Running = self.isInternalClient1Running()
+    schedRunning = self.isSchedRunning()
+    genRunning = self.isGenRunning()
+    return any((client0Running, client1Running, schedRunning, genRunning))
+
+
+  def enableAll(self):
+    self.genEnable()
+    self.schedEnable()
+    self.internalClient0Enable()
+    self.internalClient1Enable()
+
+  def disableAll(self):
+    self.internalClient0Disable()
+    self.internalClient1Disable()
+    self.schedDisable()
+    self.genDisable()
