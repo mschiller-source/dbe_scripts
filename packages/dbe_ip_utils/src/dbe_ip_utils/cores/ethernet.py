@@ -343,7 +343,7 @@ class EthernetMac(Core):
     xcvr_type_rd = regParse(rdData, eth_mac_mm.ETH_MAC_IP_REGS_GUI_OPTIONS_XCVR_TYPE_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_GUI_OPTIONS_XCVR_TYPE_WIDTH, self.regWidth)
     if(xcvr_type_rd==0):
       self.xcvr_type = "FGT"
-    elif(xcvr_type_rd==0):
+    elif(xcvr_type_rd==1):
       self.xcvr_type = "FHT"
     else:
       raise Exception(f"Got an unexpected xcvr_type config from Ethernet MAC {self.ethMacId}; got {xcvr_type_rd}")
@@ -429,14 +429,16 @@ class EthernetMac(Core):
     # Hopefully soft resets are sufficient so this class doesn't need to cooperate with the Eth MAC IP Adapter
     # mac_lb_mode 0 --> Normal operations
     # mac_lb_mode 1 --> MAC TX to MAC RX
+    self.applyRxSoftReset()
     self.readModifyWrite(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_RXMAC_EHIP_CFG, 1, eth_mac_mm.ETH_MAC_IP_REGS_RXMAC_EHIP_CFG_MAC_LB_MODE_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_RXMAC_EHIP_CFG_MAC_LB_MODE_WIDTH, self.regWidth)
+    self.releaseRxSoftReset()
 
   def disableMacLoopback(self):
     # Per the Eth MAC IP reg map, resets (i_rst_n is what it calls for) should be applied before the loopback config is changed
     # Hopefully soft resets are sufficient so this class doesn't need to cooperate with the Eth MAC IP Adapter
-    self.applyRxSoftReset()
     # mac_lb_mode 0 --> Normal operations
     # mac_lb_mode 1 --> MAC TX to MAC RX
+    self.applyRxSoftReset()
     self.readModifyWrite(eth_mac_mm.ADDR_ETH_MAC_IP_REGS_RXMAC_EHIP_CFG, 0, eth_mac_mm.ETH_MAC_IP_REGS_RXMAC_EHIP_CFG_MAC_LB_MODE_OFFSET, eth_mac_mm.ETH_MAC_IP_REGS_RXMAC_EHIP_CFG_MAC_LB_MODE_WIDTH, self.regWidth)
     self.releaseRxSoftReset()
 
