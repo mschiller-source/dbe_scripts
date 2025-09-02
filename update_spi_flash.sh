@@ -48,7 +48,7 @@ then
         quartus_pgm -c 1 -m jtag -o "pvi;$WORK_DIR/ghrd_agib027r31b1e1vb.hps.jic@2"
         python $SCRIPT_DIR/power_cycle_intel_fpga.py
     else
-        quartus_pgm -c 1 -m jtag -o "pvi;$WORK_DIR/iwave_build.hps.jic@1"
+        quartus_pgm -c 1 -m jtag -o "pvi;$WORK_DIR/iwave_build.hps.jic@2"
         python $SCRIPT_DIR/power_cycle_iwave_fpga.py
     fi
     #echo Use the Power Distribution Unit to power cycle
