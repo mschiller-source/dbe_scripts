@@ -55,13 +55,13 @@ then
         #mount /dev/mmcblk0p1 /mnt
 
         echo Backing up current Kernel to "last"
-        mv -f /run/media/mmcblk0p1/kernel.itb /run/media/mmcclk0p1/kernel.itb.last
+        mv -f /run/media/mmcblk0p1/kernel.itb /run/media/mmcblk0p1/kernel.itb.last
         echo copying Kernel to FAT partition
         cp -f kernel.itb /run/media/mmcblk0p1
 
-        mv -f /run/media/mmcclk0p1/IG43m.core.rbf /run/media/mmcclk0p1/IG43m.core.rbf.last
+        mv -f /run/media/mmcblk0p1/IG43m.core.rbf /run/media/mmcblk0p1/IG43m.core.rbf.last
         
-        cp -f iwave_build.core.rbf /run/media/mmcclk0p1/IG43m.core.rbf
+        cp -f iwave_build.core.rbf /run/media/mmcblk0p1/IG43m.core.rbf
 
         #echo Installing consts for "dbe.py" script
         #cp -f dbe_proto_top_consts.py $script_dir/dbe_proto_top_consts.py
