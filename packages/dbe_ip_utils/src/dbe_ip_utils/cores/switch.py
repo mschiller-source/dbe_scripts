@@ -69,8 +69,19 @@ class SwitchStats(Core):
   ##################
   # Utilities
   ##################
-  def __convTodToSeconds(self, todNs:int)->float:
-    return todNs * 2.405E-9
+  def __convTodToSeconds(self, todClks:int)->float:
+    return todClks * 2.409185018E-9
+
+  def __str__(self):
+    stateStr = f"SwitchStats State\n"
+    stateStr += f"self.totalPortPkts     =  {self.totalPortPkts    }\n"
+    stateStr += f"self.totalPortBytes    =  {self.totalPortBytes   }\n"
+    stateStr += f"self.totalPortTodFirst =  {self.totalPortTodFirst}\n"
+    stateStr += f"self.totalPortTodLast  =  {self.totalPortTodLast }\n"
+    stateStr += f"self.lastPortPkts      =  {self.lastPortPkts     }\n"
+    stateStr += f"self.lastPortBytes     =  {self.lastPortBytes    }\n"
+    stateStr += f"self.lastPortTodLast   =  {self.lastPortTodLast  }\n"
+    return stateStr
 
   ##################
   # Port Stats
