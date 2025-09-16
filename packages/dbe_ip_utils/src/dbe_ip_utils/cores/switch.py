@@ -10,6 +10,12 @@ from dbe_ip_utils.driver_utils.regs_utils import regParse, regCompile, vectorize
 import dbe_ip_utils.dbe_mmap.dbe_switch_consts as switch_mm
 import math
 
+#######################################################################
+#######################################################################
+# Config Related Classes
+# No interactions with FPGA
+#######################################################################
+#######################################################################
 # Container class for the lookup entries used in the DBE Switch Ingress Port Classifier
 class SwitchLookupEntry:
   def __init__(self):
@@ -51,41 +57,132 @@ class SwitchEgressPortConfig:
   def __init__(self):
     pass
 
-class SwitchStats(Core):
+class SwitchConfig:
+  def __init__(self):
+    self.ingPortConfigs = []
+    self.egrPortConfigs = []
+
+  def addIngressPortConfig(self, ingPortConfig:SwitchIngressPortConfig):
+    self.ingPortConfigs.append(ingPortConfig)
+
+  def addEgressPortConfig(self, egrPortConfig:SwitchEgressPortConfig):
+    self.egrPortConfigs.append(egrPortConfig)
+
+#######################################################################
+#######################################################################
+# Classes for interacting with eth_stats.vhd
+#######################################################################
+#######################################################################
+# Class that specs the interactions with the eth_stats.vhd block in the FPGA but doesn't interact with the FPGA at all.
+# Used by the NullSwitchIngressPort and NullSwitchEgressPort classes when the corresponding Ingress/Egress Ports aren't included in the FPGA .
+# The other implementation of this class inherits some utility/status functions but mostly overrides the functions defined here.
+class NullSwitchStats(Core):
   def __init__(self, statsAddrOffset, fpgaWrFunction, fpgaRdFunction):
-    # This Core is embedded in the switch reg space so doesn't have it's own AXI bus
     statsAddrBits = math.ceil(math.log(switch_mm.ETH_STATS_SIZE,2))
     Core.__init__(self, statsAddrOffset, statsAddrBits, fpgaWrFunction, fpgaRdFunction, regWidth=32)
 
     # Raw Port Stats
     self.totalPortPkts     = 0
     self.totalPortBytes    = 0
+    self.totalPortDrops    = 0
     self.totalPortTodFirst = 0
     self.totalPortTodLast  = 0
     self.lastPortPkts      = 0
     self.lastPortBytes     = 0
+    self.lastPortDrops     = 0
     self.lastPortTodLast   = 0
 
   ##################
   # Utilities
   ##################
-  def __convTodToSeconds(self, todClks:int)->float:
+  def _convTodToSeconds(self, todClks:int)->float:
     return todClks * 2.409185018E-9
 
   def __str__(self):
     stateStr = f"SwitchStats State\n"
     stateStr += f"self.totalPortPkts     =  {self.totalPortPkts    }\n"
     stateStr += f"self.totalPortBytes    =  {self.totalPortBytes   }\n"
+    stateStr += f"self.totalPortDrops    =  {self.totalPortDrops   }\n"
     stateStr += f"self.totalPortTodFirst =  {self.totalPortTodFirst}\n"
     stateStr += f"self.totalPortTodLast  =  {self.totalPortTodLast }\n"
     stateStr += f"self.lastPortPkts      =  {self.lastPortPkts     }\n"
     stateStr += f"self.lastPortBytes     =  {self.lastPortBytes    }\n"
+    stateStr += f"self.lastPortDrops     =  {self.lastPortDrops    }\n"
     stateStr += f"self.lastPortTodLast   =  {self.lastPortTodLast  }\n"
     return stateStr
 
   ##################
   # Port Stats
   ##################
+  def updatePortPkts(self)->int:
+    return 0
+
+  def updatePortBytes(self)->int:
+    return 0
+
+  def updatePortDrops(self)->int:
+    return 0
+
+  def updatePortTodFirst(self)->int:
+    return 0
+
+  def updatePortTodLast(self)->int:
+    return 0
+
+  def waitPreOpReady(self):
+    pass
+
+  def waitOpDone(self):
+    pass
+
+  def clearPortStats(self):
+    pass
+
+  def samplePortStats(self):
+    pass
+
+  def updatePortStats(self):
+    pass
+
+  def getPortPkts(self)->int:
+    return 0
+
+  def getPortBytes(self)->int:
+    return 0
+
+  def getPortDrops(self)->int:
+    return 0
+
+  def getPortRateBps(self)->float:
+    return 0.0
+
+  ##################
+  # Status
+  ##################
+  def getPortStatsInfo(self)->str:
+    portStatsStr = f"Port Stats\n"
+    portStatsStr += f"Pkts   = {self.getPortPkts()}\n"
+    portStatsStr += f"Bytes  = {self.getPortBytes()}\n"
+    portStatsStr += f"Rate   = {self.getPortRateBps()/1E9} Gbps\n"
+    portStatsStr += f"Drops  = {self.getPortDrops()}\n"
+    return portStatsStr
+
+# Class that follows the interface established by NullSwitchStatus and interacts with the FPGA.
+# Used by the SwitchIngressPort and SwitchEgressPort classes when they ARE included in the FPGA.
+# Inherits some utility/status functions but mostly overrides the functions defined in NullSwitchStats.
+class SwitchStats(NullSwitchStats):
+  def __init__(self, statsAddrOffset, fpgaWrFunction, fpgaRdFunction):
+    NullSwitchStats.__init__(self, statsAddrOffset, fpgaWrFunction, fpgaRdFunction)
+
+  ##################
+  # Utilities
+  ##################
+  # Inherited from NullSwitchStats
+
+  ##################
+  # Port Stats
+  ##################
+  # Override all other methods
   def updatePortPkts(self)->int:
     pktsLo = self.read(switch_mm.ADDR_ETH_STATS_ETH_STATS_PKTS_LO)
     pktsHi = self.read(switch_mm.ADDR_ETH_STATS_ETH_STATS_PKTS_HI)
@@ -97,6 +194,12 @@ class SwitchStats(Core):
     bytesHi = self.read(switch_mm.ADDR_ETH_STATS_ETH_STATS_BYTES_HI)
     bytes = (bytesHi<<32) + bytesLo
     return bytes
+
+  def updatePortDrops(self)->int:
+    dropsLo = self.read(switch_mm.ADDR_ETH_STATS_ETH_STATS_DROPS_LO)
+    dropsHi = self.read(switch_mm.ADDR_ETH_STATS_ETH_STATS_DROPS_HI)
+    drops = (dropsHi<<32) + dropsLo
+    return drops
 
   def updatePortTodFirst(self)->int:
     todLo = self.read(switch_mm.ADDR_ETH_STATS_ETH_STATS_TOD_FIRST_LO)
@@ -137,10 +240,12 @@ class SwitchStats(Core):
     # Reset internal view of stats as well
     self.totalPortPkts     = 0
     self.totalPortBytes    = 0
+    self.totalPortsDrops   = 0
     self.totalPortTodFirst = 0
     self.totalPortTodLast  = 0
     self.lastPortPkts      = 0
     self.lastPortBytes     = 0
+    self.lastPortDrops     = 0
     self.lastPortTodLast   = 0
 
   def samplePortStats(self):
@@ -162,6 +267,7 @@ class SwitchStats(Core):
     # Assign stats and return
     currentPkts     = self.updatePortPkts()
     currentBytes    = self.updatePortBytes()
+    currentDrops    = self.updatePortDrops()
     currentTodFirst = self.updatePortTodFirst()
     currentTodLast  = self.updatePortTodLast()
     
@@ -183,6 +289,15 @@ class SwitchStats(Core):
       deltaBytes = self.lastPortBytes-currentBytes
     self.totalPortBytes += deltaBytes
 
+    # Update Drops
+    if(currentDrops>self.lastPortDrops):
+      # No roll-over in stats
+      deltaDrops = currentDrops-self.lastPortDrops
+    else:
+      # Roll-over in stats
+      deltaDrops = self.lastPortDrops-currentDrops
+    self.totalPortDrops += deltaDrops
+
     # Update First TOD (this should always be the same)
     self.totalPortTodFirst = currentTodFirst
 
@@ -198,6 +313,7 @@ class SwitchStats(Core):
     # Update the last versions so we can accumulate deltas next time
     self.lastPortPkts = currentPkts
     self.lastPortBytes = currentBytes
+    self.lastPortDrops = currentDrops
     self.lastPortTodLast = currentTodLast
 
   # Returns to most recently acquired number of packets
@@ -210,21 +326,27 @@ class SwitchStats(Core):
   def getPortBytes(self)->int:
     return self.totalPortBytes
 
+  # Returns to most recently acquired number of drops
+  # Call updatePortStats before calling this get the most up-to-date stats
+  def getPortDrops(self)->int:
+    return self.totalPortDrops
+
   # Returns to most recently acquired rate
   # Call updatePortStats before calling this get the most up-to-date stats
   def getPortRateBps(self)->float:
     # Calculate the rate
-    if(self.totalPortPkts!=0):
-      # Only calculate rate if the packet counter is non-zero
-      # If zero, the TODs will read 0 and cause a divide-by-zero error
-      todStartSeconds = self.__convTodToSeconds(self.totalPortTodFirst)
-      todEndSeconds = self.__convTodToSeconds(self.totalPortTodLast)
+    if(self.totalPortPkts>1):
+      # Only calculate rate if the packet counter has at least 2 packets
+      # If zero or one, the TOD delta will read 0 and cause a divide-by-zero error
+      todStartSeconds = self._convTodToSeconds(self.totalPortTodFirst)
+      todEndSeconds = self._convTodToSeconds(self.totalPortTodLast)
       try:
         rateBps = self.totalPortBytes * 8 / (todEndSeconds - todStartSeconds)
       except Exception as e:
         errorStr = f"Error while trying to calculate rate\n"
         errorStr += f"Total Pkts:  {self.totalPortPkts}\n"
         errorStr += f"Total Bytes: {self.totalPortBytes}\n"
+        errorStr += f"Total Drops: {self.totalPortDrops}\n"
         errorStr += f"TOD First:   {todStartSeconds}\n"
         errorStr += f"TOD Last:    {todEndSeconds}\n"
         errorStr += str(e)
@@ -235,38 +357,66 @@ class SwitchStats(Core):
 
     return rateBps
 
-  def getPortStatsInfo(self)->str:
-    portStatsStr = f"Port Stats\n"
-    portStatsStr += f"Pkts   = {self.getPortPkts()}\n"
-    portStatsStr += f"Bytes  = {self.getPortBytes()}\n"
-    portStatsStr += f"Rate   = {self.getPortRateBps()/1E9} Gbps\n"
-    return portStatsStr
+  ##################
+  # Status
+  ##################
+  # Inherited from NullSwitchStats
 
-class SwitchConfig:
-  def __init__(self):
-    self.ingPortConfigs = []
-    self.egrPortConfigs = []
-
-  def addIngressPortConfig(self, ingPortConfig:SwitchIngressPortConfig):
-    self.ingPortConfigs.append(ingPortConfig)
-
-  def addEgressPortConfig(self, egrPortConfig:SwitchEgressPortConfig):
-    self.egrPortConfigs.append(egrPortConfig)
-
-class SwitchIngressPort(Core):
+#######################################################################
+#######################################################################
+# Classes for interactinng with ingress_port.vhd
+#######################################################################
+#######################################################################
+# Class that specs the interactions with the ingress_port.vhd block in the FPGA but doesn't interact with the FPGA at all.
+# Used by the Switch class when the corresponding Ingress Ports aren't included in the FPGA.
+# The other implementation of this class inherits some utility/status functions but mostly overrides the functions defined here.
+class NullSwitchIngressPort(Core):
   def __init__(self, ingPortAddrOffset, fpgaWrFunction, fpgaRdFunction, ingPortId:int, numStreams:int):
     ingPortAddrBits = math.ceil(math.log(switch_mm.DBE_SWITCH_INGRESS_PORT_SIZE,2))
     Core.__init__(self, ingPortAddrOffset, ingPortAddrBits, fpgaWrFunction, fpgaRdFunction, regWidth=32)
     self.ingPortId = ingPortId
     self.numStreams = numStreams
-    self.portStats = SwitchStats(switch_mm.ADDR_DBE_SWITCH_INGRESS_PORT_ETH_STATS, self.write, self.read)
+    self.portStats = NullSwitchStats(switch_mm.ADDR_DBE_SWITCH_INGRESS_PORT_ETH_STATS, self.write, self.read)
+
+  ################################
+  # Utilities
+  ################################
+  def _getLuConfigAddrOffset(self, entryId:int)->int:
+    return switch_mm.ADDR_DBE_SWITCH_INGRESS_PORT_LU_CONFIG + (switch_mm.LU_CONFIG_LU_TBL_ENTRIES_0_SIZE * entryId)
 
   ################################
   # Config
   ################################
-  def getLuConfigAddrOffset(self, entryId:int)->int:
-    return switch_mm.ADDR_DBE_SWITCH_INGRESS_PORT_LU_CONFIG + (switch_mm.LU_CONFIG_LU_TBL_ENTRIES_0_SIZE * entryId)
+  def configLookupEntry(self, entryId:int, egressPort:int, broadcast:bool, snoop:bool):
+    pass
 
+  def configLookupEntryValid(self, entryId:int, entryValid:bool):
+    pass
+
+  def configLookupMode(self, lookupMode:int):
+    pass
+
+  def configAll(self, ingPortConfig:SwitchIngressPortConfig):
+    pass
+
+# Class that follows the interface established by NullSwitchIngressPort and interacts with the FPGA.
+# Used by the Switch class when the corresponding Ingress Ports ARE included in the FPGA.
+# Inherits some utility/status functions but mostly overrides the functions defined in NullSwitchIngressPort.
+class SwitchIngressPort(NullSwitchIngressPort):
+  def __init__(self, ingPortAddrOffset, fpgaWrFunction, fpgaRdFunction, ingPortId:int, numStreams:int):
+    NullSwitchIngressPort.__init__(self, ingPortAddrOffset, fpgaWrFunction, fpgaRdFunction, ingPortId, numStreams)
+    # Need override self.portStats with the version of SwitchStats that interacts with the FPGA
+    self.portStats = SwitchStats(switch_mm.ADDR_DBE_SWITCH_INGRESS_PORT_ETH_STATS, self.write, self.read)
+
+  ################################
+  # Utilities
+  ################################
+  # Inherit from NullSwitchIngressPort
+
+  ################################
+  # Config
+  ################################
+  # Reimplement to interact with the FPGA
   def configLookupEntry(self, entryId:int, egressPort:int, broadcast:bool, snoop:bool):
     if(entryId>self.numStreams-1):
       raise Exception(f"Ingress Port {self.ingPortId} only contains {self.numStreams} LU Table entries so entryId {entryId} is out of range.")
@@ -295,10 +445,10 @@ class SwitchIngressPort(Core):
     else:
       luEntry = regCompile(luEntry, 0, switch_mm.LU_CONFIG_LU_TBL_ENTRIES_0_LU_SNOOP_OFFSET-1, switch_mm.LU_CONFIG_LU_TBL_ENTRIES_0_LU_SNOOP_WIDTH, self.regWidth)
 
-    self.readModifyWrite(self.getLuConfigAddrOffset(entryId) + switch_mm.ADDR_LU_CONFIG_LU_TBL_ENTRIES_0, luEntry, switch_mm.LU_CONFIG_LU_TBL_ENTRIES_0_LU_EGR_PORT_OFFSET, 10)
+    self.readModifyWrite(self._getLuConfigAddrOffset(entryId) + switch_mm.ADDR_LU_CONFIG_LU_TBL_ENTRIES_0, luEntry, switch_mm.LU_CONFIG_LU_TBL_ENTRIES_0_LU_EGR_PORT_OFFSET, 10)
 
   def configLookupEntryValid(self, entryId:int, entryValid:bool):
-    self.readModifyWrite(self.getLuConfigAddrOffset(entryId) + switch_mm.ADDR_LU_CONFIG_LU_TBL_ENTRIES_0, entryValid, switch_mm.LU_CONFIG_LU_TBL_ENTRIES_0_LU_VALID_OFFSET, switch_mm.LU_CONFIG_LU_TBL_ENTRIES_0_LU_VALID_WIDTH)
+    self.readModifyWrite(self._getLuConfigAddrOffset(entryId) + switch_mm.ADDR_LU_CONFIG_LU_TBL_ENTRIES_0, entryValid, switch_mm.LU_CONFIG_LU_TBL_ENTRIES_0_LU_VALID_OFFSET, switch_mm.LU_CONFIG_LU_TBL_ENTRIES_0_LU_VALID_WIDTH)
 
   def configLookupMode(self, lookupMode:int):
     self.write(switch_mm.ADDR_DBE_SWITCH_INGRESS_PORT_CLASS_CON, lookupMode)
@@ -311,11 +461,38 @@ class SwitchIngressPort(Core):
       self.configLookupEntryValid(luEntry.entryId, luEntry.valid)
 
 
-class SwitchEgressPort(Core):
+#######################################################################
+#######################################################################
+# Classes for interactinng with egress_port.vhd
+#######################################################################
+#######################################################################
+# Class that specs the interactions with the egress_port.vhd block in the FPGA but doesn't interact with the FPGA at all.
+# Used by the Switch class when the corresponding Egress Ports aren't included in the FPGA.
+# The other implementation of this class inherits some utility/status functions but mostly overrides the functions defined here.
+class NullSwitchEgressPort(Core):
   def __init__(self, egrPortAddrOffset, fpgaWrFunction, fpgaRdFunction, egrPortId:int):
     egrPortAddrBits = math.ceil(math.log(switch_mm.DBE_SWITCH_EGRESS_PORT_SIZE,2))
     Core.__init__(self, egrPortAddrOffset, egrPortAddrBits, fpgaWrFunction, fpgaRdFunction, regWidth=32)
     self.egrPortId = egrPortId
+    self.portStats = NullSwitchStats(switch_mm.ADDR_DBE_SWITCH_EGRESS_PORT_ETH_STATS, self.write, self.read)
+
+  def anyErrors(self)->bool:
+    return False
+
+  def getStatusInfo(self)->str:
+    errStr =  f"-----------------------------------------\n"
+    errStr += f"Egress Port {self.egrPortId} Status\n"
+    errStr += f"-----------------------------------------\n"
+    errStr += f"N/A\n"
+    return errStr
+
+# Class that follows the interface established by NullSwitchEgressPort and interacts with the FPGA.
+# Used by the Switch class when the corresponding Ingress Ports ARE included in the FPGA.
+# Inherits some utility/status functions but mostly overrides the functions defined in NullSwitchEgressPort.
+class SwitchEgressPort(Core):
+  def __init__(self, egrPortAddrOffset, fpgaWrFunction, fpgaRdFunction, egrPortId:int):
+    NullSwitchEgressPort.__init__(self, egrPortAddrOffset, fpgaWrFunction, fpgaRdFunction, egrPortId)
+    # Need override self.portStats with the version of SwitchStats that interacts with the FPGA
     self.portStats = SwitchStats(switch_mm.ADDR_DBE_SWITCH_EGRESS_PORT_ETH_STATS, self.write, self.read)
 
   def anyErrors(self)->bool:
@@ -369,40 +546,71 @@ class SwitchEgressPort(Core):
     errStr += f"dest_mux_err:              {schedStatus[10]}\n"
     return errStr
 
+#######################################################################
+#######################################################################
+#######################################################################
+#######################################################################
 class Switch(Core):
-  def __init__(self, switchAddrOffset, fpgaWrFunction, fpgaRdFunction, numIngPorts:int, numEgrPorts:int, numStreams:int):
+  def __init__(self, switchAddrOffset, fpgaWrFunction, fpgaRdFunction):
     switchAddrBits = math.ceil(math.log(switch_mm.DBE_SWITCH_SIZE,2))
     Core.__init__(self, switchAddrOffset, switchAddrBits, fpgaWrFunction, fpgaRdFunction, regWidth=32)
 
     self.maxNumPorts = 4
 
-    if(numIngPorts>self.maxNumPorts):
-      raise Exception(f"DBE Switch Cheby regs only supports up to {self.maxNumPorts} Ingress Ports.")
-    if(numEgrPorts>self.maxNumPorts):
-      raise Exception(f"DBE Switch Cheby regs only supports up to {self.maxNumPorts} Egress Ports.")
+    # Create some default to establish the variable but init them from reg reads
+    # This this after Core.__init__(...) to inherit read/write functions
+    self.configuredPorts = 0
+    self.numPorts = 0
+    self.ingAllowed = []
+    self.egrAllowed = []
+    self.hairpinAllowed = []
+    self.numStreams = 0
 
-    self.numIngPorts = min(numIngPorts, self.maxNumPorts)
-    self.numEgrPorts = min(numEgrPorts, self.maxNumPorts)
-    self.numStreams = numStreams
+    self.ingPorts = [None] * self.maxNumPorts
+    self.egrPorts = [None] * self.maxNumPorts
+    self.__initFromConfig()
 
-    self.ingPorts = [None] * self.numIngPorts
-    for ip in range(self.numIngPorts):
-      self.ingPorts[ip] = SwitchIngressPort(switch_mm.ADDR_DBE_SWITCH_ING_PORTS + (ip * switch_mm.DBE_SWITCH_ING_PORTS_0_ING_PORT_SIZE) , self.write, self.read, ip, self.numStreams)
+  def __initFromConfig(self):
+    # Read and parse the config
+    configRdData = self.read(switch_mm.ADDR_DBE_SWITCH_SWITCH_CONFIG)
+    self.configuredPorts = regParse(configRdData, switch_mm.DBE_SWITCH_SWITCH_CONFIG_NUM_PORTS_OFFSET, switch_mm.DBE_SWITCH_SWITCH_CONFIG_NUM_PORTS_WIDTH, self.regWidth)
+    self.ingAllowed = vectorize(regParse(configRdData, switch_mm.DBE_SWITCH_SWITCH_CONFIG_ING_ALLOWED_OFFSET, switch_mm.DBE_SWITCH_SWITCH_CONFIG_ING_ALLOWED_WIDTH, self.regWidth), self.regWidth)
+    self.egrAllowed = vectorize(regParse(configRdData, switch_mm.DBE_SWITCH_SWITCH_CONFIG_EGR_ALLOWED_OFFSET, switch_mm.DBE_SWITCH_SWITCH_CONFIG_EGR_ALLOWED_WIDTH, self.regWidth), self.regWidth)
+    self.hairpinAllowed = vectorize(regParse(configRdData, switch_mm.DBE_SWITCH_SWITCH_CONFIG_HAIRPIN_ALLOWED_OFFSET, switch_mm.DBE_SWITCH_SWITCH_CONFIG_HAIRPIN_ALLOWED_WIDTH, self.regWidth), self.regWidth)
+    self.numStreams = regParse(configRdData, switch_mm.DBE_SWITCH_SWITCH_CONFIG_NUM_STREAMS_OFFSET, switch_mm.DBE_SWITCH_SWITCH_CONFIG_NUM_STREAMS_WIDTH, self.regWidth)
+    self.numPorts = min(self.maxNumPorts, self.configuredPorts)
 
-    self.egrPorts = [None] * self.numEgrPorts
-    for ep in range(self.numEgrPorts):
-      self.egrPorts[ep] = SwitchEgressPort(switch_mm.ADDR_DBE_SWITCH_EGR_PORTS + (ep * switch_mm.DBE_SWITCH_EGR_PORTS_0_EGR_PORT_SIZE) , self.write, self.read, ep)
+    # Resize the list now that the real number of ports is known
+    self.ingPorts = [None] * self.numPorts
+    self.egrPorts = [None] * self.numPorts
+
+    # Establish complex data types now that we know which types to use
+    for ip in range(self.numPorts):
+      if(self.ingAllowed[ip]==1):
+        self.ingPorts[ip] = SwitchIngressPort(switch_mm.ADDR_DBE_SWITCH_ING_PORTS + (ip * switch_mm.DBE_SWITCH_ING_PORTS_0_ING_PORT_SIZE) , self.write, self.read, ip, self.numStreams)
+      else:
+        # Replace the port with a copy of the class that doesn't interact with hardware
+        self.debugMsg(f"Ingress from {ip} is disabled in the FPGA; replacing DBE Switch Ingress Port {ip} with null version that doesn't interact with the FPGA")
+        self.ingPorts[ip] = NullSwitchIngressPort(switch_mm.ADDR_DBE_SWITCH_ING_PORTS + (ip * switch_mm.DBE_SWITCH_ING_PORTS_0_ING_PORT_SIZE) , self.write, self.read, ip, self.numStreams)
+
+    for ep in range(self.numPorts):
+      if(self.egrAllowed[ep]==1):
+        self.egrPorts[ep] = SwitchEgressPort(switch_mm.ADDR_DBE_SWITCH_EGR_PORTS + (ep * switch_mm.DBE_SWITCH_EGR_PORTS_0_EGR_PORT_SIZE) , self.write, self.read, ep)
+      else:
+        # Replace the port with a copy of the class that doesn't interact with hardware
+        self.debugMsg(f"Egress from {ep} is disabled in the FPGA; replacing DBE Switch Egress Port {ep} with null version that doesn't interact with the FPGA")
+        self.egrPorts[ep] = NullSwitchEgressPort(switch_mm.ADDR_DBE_SWITCH_EGR_PORTS + (ep * switch_mm.DBE_SWITCH_EGR_PORTS_0_EGR_PORT_SIZE) , self.write, self.read, ep)
 
   ################################
   # Config of entire Switch
   ################################
   # This function updates all config associated with the switch including ingress ports, LU entries, and egress ports
   def configAll(self, switchConfig:SwitchConfig):
-    if(len(switchConfig.ingPortConfigs)>self.numIngPorts):
-      raise Exception(f"Provided SwitchConfig contained config for {len(switchConfig.ingPortConfigs)} ingress ports but the DBE Switch only has {self.numIngPorts} ingress ports.")
+    if(len(switchConfig.ingPortConfigs)>self.numPorts):
+      raise Exception(f"Provided SwitchConfig contained config for {len(switchConfig.ingPortConfigs)} ingress ports but the DBE Switch only has {self.numPorts} ingress ports.")
 
-    if(len(switchConfig.egrPortConfigs)>self.numEgrPorts):
-      raise Exception(f"Provided SwitchConfig contained config for {len(switchConfig.egrPortConfigs)} egress ports but the DBE Switch only has {self.numEgrPorts} egress ports.")
+    if(len(switchConfig.egrPortConfigs)>self.numPorts):
+      raise Exception(f"Provided SwitchConfig contained config for {len(switchConfig.egrPortConfigs)} egress ports but the DBE Switch only has {self.numPorts} egress ports.")
 
     for ingPort in switchConfig.ingPortConfigs:
       if(len(ingPort.luEntries)>self.numStreams):
@@ -410,25 +618,27 @@ class Switch(Core):
 
     # Configure Ingress Ports
     for ingPortConfig in switchConfig.ingPortConfigs:
-      self.debugMsg(f"Starting config of Ingress Port {ingPortConfig.ingPortId} with the following config:")
-      self.debugMsg(f"{str(ingPortConfig)}")
-      self.ingPorts[ingPortConfig.ingPortId].configAll(ingPortConfig)
-
+      if(self.ingAllowed[ingPortConfig.ingPortId]==1):
+        self.debugMsg(f"Starting config of Ingress Port {ingPortConfig.ingPortId} with the following config:")
+        self.debugMsg(f"{str(ingPortConfig)}")
+        self.ingPorts[ingPortConfig.ingPortId].configAll(ingPortConfig)
+      else:
+        self.debugMsg(f"Skipping config of Ingress Port {ingPortConfig.ingPortId} which has ingress disabled in HW.")
 
   # Samples stats for all configured ports
   def updatePortStats(self):
-    for ip in range(self.numIngPorts):
+    for ip in range(self.numPorts):
       self.ingPorts[ip].portStats.updatePortStats()
 
-    for ep in range(self.numEgrPorts):
+    for ep in range(self.numPorts):
       self.egrPorts[ep].portStats.updatePortStats()
 
   # clears stats for all configured ports
   def clearPortStats(self):
-    for ip in range(self.numIngPorts):
+    for ip in range(self.numPorts):
       self.ingPorts[ip].portStats.clearPortStats()
 
-    for ep in range(self.numEgrPorts):
+    for ep in range(self.numPorts):
       self.egrPorts[ep].portStats.clearPortStats()
 
   # Returns a string containing the post recently acquired port stats.
@@ -438,12 +648,19 @@ class Switch(Core):
     if refresh: self.updatePortStats()
     portStatsStr = ""
     if(ingPortId==None):
-      for ip in range(self.numIngPorts):
+      for ip in range(self.numPorts):
         portStatsStr += f"Ingress Port {ip}\n"
+        # Filter out Simplified version which return None for all functions
+        if(self.ingAllowed[ip]==0):
+          portStatsStr += "(Ingress disabled in HW)"
         portStatsStr += self.ingPorts[ip].portStats.getPortStatsInfo()
     else:
       portStatsStr += f"Ingress Port {ingPortId}\n"
+        # Filter out Simplified version which return None for all functions
+      if(self.ingAllowed[ingPortId]==0):
+        portStatsStr += "(Ingress disabled in HW)"
       portStatsStr += self.ingPorts[ingPortId].portStats.getPortStatsInfo()
+
     return portStatsStr
 
   # Returns a string containing port stats.
@@ -453,10 +670,16 @@ class Switch(Core):
     if refresh: self.updatePortStats()
     portStatsStr = ""
     if(egrPortId==None):
-      for ep in range(self.numEgrPorts):
+      for ep in range(self.numPorts):
         portStatsStr += f"Egress Port {ep}\n"
+        if(self.egrAllowed[ep]==0):
+          portStatsStr += "(Egress disabled in HW)"
         portStatsStr += self.egrPorts[ep].portStats.getPortStatsInfo()
     else:
       portStatsStr += f"Egress Port {egrPortId}\n"
+      # Filter out Simplified version which return None for all functions
+      if(self.egrAllowed[egrPortId]==0):
+        portStatsStr += "(Egress disabled in HW)"
       portStatsStr += self.egrPorts[egrPortId].portStats.getPortStatsInfo()
+
     return portStatsStr
