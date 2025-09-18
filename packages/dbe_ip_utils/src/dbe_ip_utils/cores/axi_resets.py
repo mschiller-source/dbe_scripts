@@ -23,10 +23,19 @@ class AxiResetController(Core):
     if(resetNumber<0 or resetNumber>(self.numResets-1)):
       raise Exception(f"Invalid AXI reset selection! resetNumber must be >=0 or <={self.numResets-1} but got resetNumber={resetNumber} instead.")
 
+  def getResetControl(self,resetNumber)->int:
+    return self.read(resets_mm.ADDR_AXIMM_RESET_RESETCONTROL, resetNumber, 1)
+
+  # Returns an int wherein each bit represents the reset control of one of a reset controlled by this block.
+  # This function is different than getAllResetStatus(). This function returns what resets have been requested.
+  def getAllResetControls(self)->int:
+    return self.read(resets_mm.ADDR_AXIMM_RESET_RESETCONTROL, 0, self.numResets)
+
   def getResetStatus(self,resetNumber)->int:
     return self.read(resets_mm.ADDR_AXIMM_RESET_RESETSTATUS, resetNumber, 1)
 
   # Returns an int wherein each bit represents the reset status of one of a reset controlled by this block
+  # This function is different than getAllResetControls(). This function returns what resets have been synchronized to the target domain.
   def getAllResetStatus(self)->int:
     return self.read(resets_mm.ADDR_AXIMM_RESET_RESETSTATUS, 0, self.numResets)
 

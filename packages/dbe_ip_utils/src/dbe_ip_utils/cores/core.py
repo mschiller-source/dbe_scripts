@@ -35,7 +35,7 @@ class Core(UnloggedObject):
 
   def _validateAddrOffset(self,addrOffset):
     if(addrOffset<self.minAddrOffset or addrOffset>self.maxAddrOffset):
-      raise Exception(f"addrOffset={addrOffset} outside core {self.coreAddrBits}-bit address space ranging from {self.minAddrOffset:#0X} to {self.maxAddrOffset:#0X}")
+      raise Exception(f"addrOffset={addrOffset:#0X} outside core {self.coreAddrBits}-bit address space ranging from {self.minAddrOffset:#0X} to {self.maxAddrOffset:#0X}")
 
   # Executes a write to the core
   def write(self, wrAddrOffset:int, wrData:int, wrWidth:int = None):

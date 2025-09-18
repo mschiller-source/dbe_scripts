@@ -11,7 +11,7 @@
 from abc import ABC, abstractmethod
 import logging, inspect, functools
 
-# General function to inspect callable attributes of a class
+# Function to inspect callable attributes of a class
 def inspectMethods(cls):
   return [func for func in dir(cls) if callable(getattr(cls, func))]
 

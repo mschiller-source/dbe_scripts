@@ -19,14 +19,11 @@ from dbe_ip_utils.cores.core import Core
 from dbe_ip_utils.sessions.session import Session
 from dbe_ip_utils.fpgas.fpga import Fpga
 
-class CocotbDut(Fpga):
-  def __init__(self, session:Session, dut:Core):
-    # Initialize Fpga ABC
-    tbAddrBits = dut.coreAddrBits
-    tbRegWidth = dut.regWidth
+class CocotbCoreInterface(Fpga):
+  def __init__(self, session:Session, tbAddrBits, tbRegWidth):
     Fpga.__init__(self, session, tbAddrBits, tbRegWidth)
+    self.cores = {}
+    
+  def addCore(self, coreId:str, core:Core):
     # Keep the DUT
-    self.dut = dut
-    # Establish link between DUT and the now-valid write/read functions
-    self.dut.fpgaWrFunction = self.write
-    self.dut.fpgaRdFunction = self.read
+    self.cores[coreId] = core
