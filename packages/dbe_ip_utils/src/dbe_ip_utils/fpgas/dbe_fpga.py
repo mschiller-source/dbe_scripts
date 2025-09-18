@@ -33,4 +33,4 @@ class DbeFpga(Fpga):
     self.eth = EthernetManager(dbe_mm.ADDR_DBE_PROTO_TOP_ETH_MAC_IP, self.write, self.read)
     self.outputPacketizer = [None] * 2 # Will eventually have 2 output packetizers
     self.outputPacketizer[0] = OutputPacketizer(dbe_mm.ADDR_DBE_PROTO_TOP_OUTPUT_PACKETIZER1, self.write, self.read, 1)
-    self.switch = Switch(dbe_mm.ADDR_DBE_PROTO_TOP_DBE_SWITCH, self.write, self.read, numIngPorts=4, numEgrPorts=4, numStreams=64)
+    self.switch = Switch(dbe_mm.ADDR_DBE_PROTO_TOP_DBE_SWITCH, self.write, self.read)
