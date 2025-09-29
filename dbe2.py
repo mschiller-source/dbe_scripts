@@ -242,7 +242,7 @@ if __name__=="__main__":
     parser.add_argument("--switch_status", action='store_true', help = "Prints status for all ingress and egress ports")
     # High-level commands (wrappers for complex operations)
     parser.add_argument("--data_path_go", type=int, help = "Programs a pre-determined configuration for the entire data path and starts the packet generators for a configurable <numStreams>")
-    parser.add_argument("--poll_data_path_stats", action='store_true', help = "Polls all relevant dat path stats")
+    parser.add_argument("--data_path_stats", action='store_true', help = "Polls all relevant data path stats")
     # Supplemental commands
     debugChoices = ["DEBUG_CALLS", "DEBUG_RDS_WRS", "DEBUG_MSGS", "ALL"]
     parser.add_argument("--debug", nargs="+", type=str, choices=debugChoices, help="Optionally run selected command(s) at specified level of debug enabled") 
