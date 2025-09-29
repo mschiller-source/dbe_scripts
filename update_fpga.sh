@@ -44,10 +44,30 @@ then
     gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path ghrd_agib027r31b1e1vb.core.rbf  --job IWAVE_Test_Linux_build >ghrd_agib027r31b1e1vb.core.rbf 
 else
     rm -f ghrd_agib027r31b1e1vb.core.rbf
-    gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path Top/dbe_intel_demob/metadata.txt --job DBE_Test_Linux_build >metadata.txt
-    gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path gsrd_dk_si_agi027fc/gsrd_socfpga/agilex7_dk_si_agi027fc-gsrd-images/kernel.itb --job DBE_Test_Linux_build >kernel.itb
-    gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path siriushdl/sirius_python/dbe_proto_top_consts.py --job DBE_Test_Linux_build >dbe_proto_top_consts.py
-    gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path ghrd_agib027r31b1e1vb.core.rbf --job DBE_Test_Linux_build >ghrd_agib027r31b1e1vb.core.rbf 
+    gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path Top/dbe_intel_demob/metadata.txt --job DBE_TEST_FPGA_build >metadata.txt
+    gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path pfg_gen/kernel.itb --job DBE_TEST_FPGA_build >kernel.itb
+    gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path pfg_gen/ghrd_agib027r31b1e1vb.core.rbf --job DBE_TEST_FPGA_build >ghrd_agib027r31b1e1vb.core.rbf 
+
+    gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path siriushdl_private/external_ip/siriushdl/sirius_python/sirius_mmap/aximm_datacollector_ddr_consts.py --job DBE_TEST_FPGA_build >mmap_files/aximm_datacollector_ddr_consts.py
+    gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path siriushdl_private/external_ip/siriushdl/sirius_python/sirius_mmap/aximm_fifo_fpga_to_sw_consts.py --job DBE_TEST_FPGA_build >mmap_files/aximm_fifo_fpga_to_sw_consts.py
+    gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path siriushdl_private/external_ip/siriushdl/sirius_python/sirius_mmap/aximm_fpga_version_consts.py --job DBE_TEST_FPGA_build >mmap_files/aximm_fpga_version_consts.py
+    gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path siriushdl_private/external_ip/siriushdl/sirius_python/sirius_mmap/aximm_reset_consts.py --job DBE_TEST_FPGA_build >mmap_files/aximm_reset_consts.py
+    gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path siriushdl_private/external_ip/siriushdl/sirius_python/sirius_mmap/axis_to_aximm_consts.py --job DBE_TEST_FPGA_build >mmap_files/axis_to_aximm_consts.py
+    gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path siriushdl_private/external_ip/siriushdl/sirius_python/sirius_mmap/clock_checker_consts.py --job DBE_TEST_FPGA_build >mmap_files/clock_checker_consts.py
+    gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path siriushdl_private/external_ip/siriushdl/sirius_python/sirius_mmap/dbe_input_processor_consts.py --job DBE_TEST_FPGA_build >mmap_files/dbe_input_processor_consts.py
+    gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path siriushdl_private/external_ip/siriushdl/sirius_python/sirius_mmap/dbe_output_packetizeror_consts.py --job DBE_TEST_FPGA_build >mmap_files/dbe_output_packetizeror_consts.py
+    gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path siriushdl_private/external_ip/siriushdl/sirius_python/sirius_mmap/dbe_proto_top_consts.py --job DBE_TEST_FPGA_build >mmap_files/dbe_proto_top_consts.py
+    gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path siriushdl_private/external_ip/siriushdl/sirius_python/sirius_mmap/dbe_subband_generator_consts.py --job DBE_TEST_FPGA_build >mmap_files/dbe_subband_generator_consts.py
+    gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path siriushdl_private/external_ip/siriushdl/sirius_python/sirius_mmap/dbe_switch_consts.py --job DBE_TEST_FPGA_build >mmap_files/dbe_switch_consts.py
+    gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path siriushdl_private/external_ip/siriushdl/sirius_python/sirius_mmap/dsp_nci_spec_analyzer_consts.py --job DBE_TEST_FPGA_build >mmap_files/dsp_nci_spec_analyzer_consts.py
+    gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path siriushdl_private/external_ip/siriushdl/sirius_python/sirius_mmap/eth_mac_ip_adapter_consts.py --job DBE_TEST_FPGA_build >mmap_files/eth_mac_ip_adapter_consts.py
+    gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path siriushdl_private/external_ip/siriushdl/sirius_python/sirius_mmap/eth_mac_ip_regs_consts.py --job DBE_TEST_FPGA_build >mmap_files/eth_mac_ip_regs_consts.py
+    gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path siriushdl_private/external_ip/siriushdl/sirius_python/sirius_mmap/eth_xcvr_ip_regs_consts.py --job DBE_TEST_FPGA_build >mmap_files/eth_xcvr_ip_regs_consts.py
+    gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path siriushdl_private/external_ip/siriushdl/sirius_python/sirius_mmap/jesd_input_processor_with_aximm_consts.py --job DBE_TEST_FPGA_build >mmap_files/jesd_input_processor_with_aximm_consts.py
+    gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path siriushdl_private/external_ip/siriushdl/sirius_python/sirius_mmap/jesd_ti_jmode30_consts.py --job DBE_TEST_FPGA_build >mmap_files/jesd_ti_jmode30_consts.py
+    gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path siriushdl_private/external_ip/siriushdl/sirius_python/sirius_mmap/math_casper_wb_fft_dbe_axi_consts.py --job DBE_TEST_FPGA_build >mmap_files/math_casper_wb_fft_dbe_axi_consts.py
+
+
 fi
 echo About to Install this version
 echo -------------------------------------------------------------------

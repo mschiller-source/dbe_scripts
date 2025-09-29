@@ -23,8 +23,8 @@ cd /tmp
 if [ $board = "intel" ];
 then
     echo " Getting files for Intel Demo board"
-    gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path Top/dbe_intel_demob/metadata.txt --job DBE_Test_Linux_build >$WORK_DIR/metadata.txt
-    gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path gsrd_dk_si_agi027fc/ghrd_agib027r31b1e1vb.hps.jic --job DBE_Test_Linux_build >$WORK_DIR/ghrd_agib027r31b1e1vb.hps.jic
+    gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path Top/dbe_intel_demob/metadata.txt --job DBE_TEST_FPGA_build >$WORK_DIR/metadata.txt
+    gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path pfg_gen/ghrd_agib027r31b1e1vb.hps.jic --job DBE_TEST_FPGA_build >$WORK_DIR/ghrd_agib027r31b1e1vb.hps.jic
 else
     echo " Getting Files Iwave Demo board "
     gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path Top/iwave_fpga/metadata.txt --job IWAVE_Test_Linux_build >$WORK_DIR/metadata.txt
