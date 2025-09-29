@@ -35,6 +35,7 @@ cd /home/root/kernel_upgrades/$branch_tag
 rm -f kernel.itb
 rm -f dbe_proto_top_consts.py
 rm -f metadata.txt
+rm -rf mmap_files
 if [ $host = "agilex7iwg43m" ];
 then
     rm -f ghrd_agib027r31b1e1vb.core.rbf
@@ -47,6 +48,9 @@ else
     gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path Top/dbe_intel_demob/metadata.txt --job DBE_TEST_FPGA_build >metadata.txt
     gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path pfg_gen/kernel.itb --job DBE_TEST_FPGA_build >kernel.itb
     gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path pfg_gen/ghrd_agib027r31b1e1vb.core.rbf --job DBE_TEST_FPGA_build >ghrd_agib027r31b1e1vb.core.rbf 
+
+    # Grab all the dbe_mmap files
+    mkdir mmap_files
 
     gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path siriushdl_private/external_ip/siriushdl/sirius_python/sirius_mmap/aximm_datacollector_ddr_consts.py --job DBE_TEST_FPGA_build >mmap_files/aximm_datacollector_ddr_consts.py
     gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path siriushdl_private/external_ip/siriushdl/sirius_python/sirius_mmap/aximm_fifo_fpga_to_sw_consts.py --job DBE_TEST_FPGA_build >mmap_files/aximm_fifo_fpga_to_sw_consts.py
@@ -66,7 +70,6 @@ else
     gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path siriushdl_private/external_ip/siriushdl/sirius_python/sirius_mmap/jesd_input_processor_with_aximm_consts.py --job DBE_TEST_FPGA_build >mmap_files/jesd_input_processor_with_aximm_consts.py
     gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path siriushdl_private/external_ip/siriushdl/sirius_python/sirius_mmap/jesd_ti_jmode30_consts.py --job DBE_TEST_FPGA_build >mmap_files/jesd_ti_jmode30_consts.py
     gitlab project-artifact raw --project-id $projnum --ref-name $branch_tag --artifact-path siriushdl_private/external_ip/siriushdl/sirius_python/sirius_mmap/math_casper_wb_fft_dbe_axi_consts.py --job DBE_TEST_FPGA_build >mmap_files/math_casper_wb_fft_dbe_axi_consts.py
-
 
 fi
 echo About to Install this version
@@ -90,8 +93,8 @@ then
     
     cp -f ghrd_agib027r31b1e1vb.core.rbf /boot/ghrd.core.rbf
 
-    echo Installing consts for "dbe.py" script
-    cp -f dbe_proto_top_consts.py $script_dir/dbe_proto_top_consts.py
+    #echo Installing consts for "dbe.py" script
+    cp -f mmap_files/*.py $script_dir/packages/dbe_ip_utils/src/dbe_ip_utils/dbe_mmap/
 
     echo Unmounting FAT partition
     sync
