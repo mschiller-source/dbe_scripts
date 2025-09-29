@@ -30,7 +30,8 @@ class DbeFpga(Fpga):
     self.clockChecker = ClockChecker(dbe_mm.ADDR_DBE_PROTO_TOP_CLOCKCHECK, self.write, self.read)
     self.jesdAController = JesdController(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30A, self.write, self.read, 8)
     self.jesdBController = JesdController(dbe_mm.ADDR_DBE_PROTO_TOP_JESD_MODE30B, self.write, self.read, 8)
-    self.eth = EthernetManager(dbe_mm.ADDR_DBE_PROTO_TOP_ETH_MAC_IP, self.write, self.read)
-    self.outputPacketizer = [None] * 2 # Will eventually have 2 output packetizers
-    self.outputPacketizer[0] = OutputPacketizer(dbe_mm.ADDR_DBE_PROTO_TOP_OUTPUT_PACKETIZER1, self.write, self.read, 1)
-    self.switch = Switch(dbe_mm.ADDR_DBE_PROTO_TOP_DBE_SWITCH, self.write, self.read, numIngPorts=4, numEgrPorts=4, numStreams=64)
+    self.eth = EthernetManager(dbe_mm.ADDR_DBE_PROTO_TOP_ETH_IP_IF, self.write, self.read)
+    self.outputPacketizer = [None] * 2
+    self.outputPacketizer[0] = OutputPacketizer(dbe_mm.ADDR_DBE_PROTO_TOP_OUTPUT_PACKETIZER0, self.write, self.read, 1)
+    self.outputPacketizer[1] = OutputPacketizer(dbe_mm.ADDR_DBE_PROTO_TOP_OUTPUT_PACKETIZER1, self.write, self.read, 1)
+    self.switch = Switch(dbe_mm.ADDR_DBE_PROTO_TOP_DBE_SWITCH, self.write, self.read)
