@@ -68,7 +68,7 @@ class CorePrototype(UnloggedObject):
 class NullCore(CorePrototype):
   @abstractmethod
   def __init__(self, coreAddressOffset, coreAddrBits, fpgaWrFunction, fpgaRdFunction, regWidth=32):
-    CorePrototype().__init__(self, coreAddressOffset, coreAddrBits, fpgaWrFunction, fpgaRdFunction, regWidth)
+    CorePrototype.__init__(self, coreAddressOffset, coreAddrBits, fpgaWrFunction, fpgaRdFunction, regWidth)
 
   def _validateAddrOffset(self,addrOffset):
     pass
@@ -96,7 +96,7 @@ class Core(CorePrototype):
     self.regNibbles = self.regWidth//4
     self.fpgaWrFunction = fpgaWrFunction
     self.fpgaRdFunction = fpgaRdFunction
-    CorePrototype().__init__(self, self.coreAddressOffset, self.coreAddrBits, self.fpgaWrFunction, self.fpgaRdFunction, self.regWidth)
+    CorePrototype.__init__(self, self.coreAddressOffset, self.coreAddrBits, self.fpgaWrFunction, self.fpgaRdFunction, self.regWidth)
 
   def _validateAddrOffset(self,addrOffset):
     if(addrOffset<self.minAddrOffset or addrOffset>self.maxAddrOffset):
