@@ -47,7 +47,7 @@ def preempted_by_exception(cls):
 class CorePrototype(UnloggedObject):
   @abstractmethod
   def __init__(self, coreAddressOffset, coreAddrBits, fpgaWrFunction, fpgaRdFunction, regWidth=32):
-    pass
+    super().__init__()
 
   @abstractmethod
   def _validateAddrOffset(self,addrOffset):
@@ -68,7 +68,7 @@ class CorePrototype(UnloggedObject):
 class NullCore(CorePrototype):
   @abstractmethod
   def __init__(self, coreAddressOffset, coreAddrBits, fpgaWrFunction, fpgaRdFunction, regWidth=32):
-    pass
+    CorePrototype().__init__(self, coreAddressOffset, coreAddrBits, fpgaWrFunction, fpgaRdFunction, regWidth)
 
   def _validateAddrOffset(self,addrOffset):
     pass
@@ -96,7 +96,7 @@ class Core(CorePrototype):
     self.regNibbles = self.regWidth//4
     self.fpgaWrFunction = fpgaWrFunction
     self.fpgaRdFunction = fpgaRdFunction
-    super().__init__(self.coreAddressOffset, self.coreAddrBits, self.fpgaWrFunction, self.fpgaRdFunction, self.regWidth)
+    CorePrototype().__init__(self, self.coreAddressOffset, self.coreAddrBits, self.fpgaWrFunction, self.fpgaRdFunction, self.regWidth)
 
   def _validateAddrOffset(self,addrOffset):
     if(addrOffset<self.minAddrOffset or addrOffset>self.maxAddrOffset):
