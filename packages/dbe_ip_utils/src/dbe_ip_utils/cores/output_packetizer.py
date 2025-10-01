@@ -176,18 +176,20 @@ class OutputPacketizerConfig:
 
   def __str__(self):
     configStr = "OutputPacketizerConfig instance\n"
-    for clientId in range(self.numInternalClients):
+    for clientId in range(len(self.internalClientConfigs)):
       configStr += f"self.internalClientConfigs[{clientId}] = \n"
       clientConfig = self.internalClientConfigs[clientId]
       configStr += str(clientConfig)
 
-    for egrPort in self.egressPortConfigs:
-      configStr += f"self.egressPortConfigs[{egrPort}]= \n"
-      configStr += str(egrPort)
+    for egrPortId in range(len(self.egressPortConfigs)):
+      configStr += f"self.egressPortConfigs[{egrPortId}]= \n"
+      egrPortConfig = self.egressPortConfigs[egrPortId]
+      configStr += str(egrPortConfig)
 
-    for stream in self.streamConfigs:
-      configStr += f"self.streamConfigs[{stream}] = \n"
-      configStr += str(stream)
+    for streamId in range(len(self.streamConfigs)):
+      configStr += f"self.streamConfigs[{streamId}] = \n"
+      streamConfig = self.streamConfigs[streamId]
+      configStr += str(streamConfig)
 
     configStr += str(self.schedConfig)
 
