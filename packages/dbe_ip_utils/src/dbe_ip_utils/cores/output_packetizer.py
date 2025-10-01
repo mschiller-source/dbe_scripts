@@ -4,7 +4,7 @@
 # Copyright (C) 2025 Associated Universities, Inc. Washington DC, USA. 
 # Licensed under the 3-Clause BSD License Available from: https://opensource.org/license/bsd-3-clause
 ##################################################################################
-from dbe_ip_utils.cores.core import Core, NullCore, UnimplementedMeta
+from dbe_ip_utils.cores.core import Core, NullCore, preempted_by_exception
 from dbe_ip_utils.driver_utils.object_logging import LoggedObject
 from dbe_ip_utils.driver_utils.regs_utils import regParse, regCompile, vectorize
 import dbe_ip_utils.dbe_mmap.dbe_output_packetizer_consts as gen_mm
@@ -466,7 +466,8 @@ class OutputPacketizer(Core):
     self.schedDisable()
     self.genDisable()
 
-class NullOutputPacketizer(OutputPacketizer, metaclass=UnimplementedMeta):
+@preempted_by_exception
+class NullOutputPacketizer(OutputPacketizer):
   def __init__(self, outputPacketizerAddrOffset, fpgaWrFunction, fpgaRdFunction, generatorId:int):
     outputPacketizerAddrBits = math.ceil(math.log(gen_mm.DBE_OUTPUT_PACKETIZER_SIZE,2))
     NullCore.__init__(self, outputPacketizerAddrOffset, outputPacketizerAddrBits, fpgaWrFunction, fpgaRdFunction, regWidth=32)

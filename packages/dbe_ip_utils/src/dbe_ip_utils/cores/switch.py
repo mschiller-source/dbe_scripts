@@ -4,7 +4,7 @@
 # Copyright (C) 2025 Associated Universities, Inc. Washington DC, USA. 
 # Licensed under the 3-Clause BSD License Available from: https://opensource.org/license/bsd-3-clause
 ##################################################################################
-from dbe_ip_utils.cores.core import Core, NullCore, UnimplementedMeta
+from dbe_ip_utils.cores.core import Core, NullCore, preempted_by_exception
 from dbe_ip_utils.driver_utils.object_logging import LoggedObject
 from dbe_ip_utils.driver_utils.regs_utils import regParse, regCompile, vectorize
 import dbe_ip_utils.dbe_mmap.dbe_switch_consts as switch_mm
@@ -685,7 +685,8 @@ class Switch(Core):
     return portStatsStr
 
 # Unimplemented version of Switch which throws an exception when attempting to use any public-facing API of the Switch class
-class NullSwitch(Switch, metaclass=UnimplementedMeta):
+@preempted_by_exception
+class NullSwitch(Switch):
   def __init__(self, switchAddrOffset, fpgaWrFunction, fpgaRdFunction):
     switchAddrBits = math.ceil(math.log(switch_mm.DBE_SWITCH_SIZE,2))
     # Override functions inherited by Core via Switch with those of NullCore
