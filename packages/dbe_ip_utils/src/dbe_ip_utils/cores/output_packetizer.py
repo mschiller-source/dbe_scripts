@@ -4,7 +4,7 @@
 # Copyright (C) 2025 Associated Universities, Inc. Washington DC, USA. 
 # Licensed under the 3-Clause BSD License Available from: https://opensource.org/license/bsd-3-clause
 ##################################################################################
-from dbe_ip_utils.cores.core import Core
+from dbe_ip_utils.cores.core import Core, NullCore, UnimplementedMeta
 from dbe_ip_utils.driver_utils.object_logging import LoggedObject
 from dbe_ip_utils.driver_utils.regs_utils import regParse, regCompile, vectorize
 import dbe_ip_utils.dbe_mmap.dbe_output_packetizer_consts as gen_mm
@@ -141,40 +141,32 @@ class OutputPacketizerInternalClientConfig:
     clientConfigStr += f"self.queueuPdateBytes  = {self.queueUpdateBytes}\n"
     return clientConfigStr
 
-# Container class for DBE Output Packetizer parameters that control packet generation including:
-#  - Internal clients (if they exist)
-#  - Scheduler
-#  - Packet Generator
-class OutputPacketizerGenConfig:
-  def __init__(self, numInternalClients:int):
-    self.numInternalClients = numInternalClients
-    self.internalClientConfigs = [None] * numInternalClients
-    for clientId in range(self.numInternalClients):
-      self.internalClientConfigs[clientId] = OutputPacketizerInternalClientConfig(clientId)
+# Container class for DBE Output Packetizer Scheduler parameters
+class OutputPacketizerSchedConfig:
+  def __init__(self):
     self.schedGenMode = 0
     self.schedGenLimit = 0
 
   def __str__(self):
     print("Trying to make Gen Config string")
-    genConfigStr = f"All Generation Config\n"
-    for clientId in range(self.numInternalClients):
-      print(f"Client {clientId}")
-      clientGenConfig = self.internalClientConfigs[clientId]
-      genConfigStr += str(clientGenConfig)
-    genConfigStr += f"Sched Generation Config\n"
-    genConfigStr += f"self.schedGenMode = {self.schedGenMode}\n"
-    genConfigStr += f"self.schedGenLimit = {self.schedGenLimit}\n"
-    return genConfigStr
+    schedConfigStr += f"Sched Generation Config\n"
+    schedConfigStr += f"self.schedGenMode = {self.schedGenMode}\n"
+    schedConfigStr += f"self.schedGenLimit = {self.schedGenLimit}\n"
+    return schedConfigStr
 
 # Container class for all DBE Output Packetizer Config
 class OutputPacketizerConfig:
   def __init__(self):
-    self.genConfig = None
+    self.internalClientConfigs = []
+    self.schedConfig = None
     self.egressPortConfigs = []
     self.streamConfigs = []
+    
+  def addInternalClientConfig(self, internalClientConfig:OutputPacketizerInternalClientConfig):
+    self.internalClientConfigs.append(internalClientConfig)
 
-  def addGenConfig(self, genConfig:OutputPacketizerGenConfig):
-    self.genConfig = genConfig
+  def addSchedConfig(self, genConfig:OutputPacketizerSchedConfig):
+    self.schedConfig = genConfig
 
   def addEgressPortConfig(self, egressPortConfig:OutputPacketizerEgressPortConfig):
     self.egressPortConfigs.append(egressPortConfig)
@@ -184,15 +176,20 @@ class OutputPacketizerConfig:
 
   def __str__(self):
     configStr = "OutputPacketizerConfig instance\n"
+    for clientId in range(self.numInternalClients):
+      configStr += f"self.internalClientConfigs[{clientId}] = \n"
+      clientConfig = self.internalClientConfigs[clientId]
+      configStr += str(clientConfig)
+
     for egrPort in self.egressPortConfigs:
-      configStr += f"self.egressPortConfigs[...] = \n"
+      configStr += f"self.egressPortConfigs[{egrPort}]= \n"
       configStr += str(egrPort)
 
     for stream in self.streamConfigs:
-      configStr += f"self.streamConfigs[...] = \n"
+      configStr += f"self.streamConfigs[{stream}] = \n"
       configStr += str(stream)
 
-    configStr += str(self.genConfig)
+    configStr += str(self.schedConfig)
 
     return configStr
 
@@ -438,18 +435,24 @@ class OutputPacketizer(Core):
       self.configStream(streamConfig)
 
     # Configure Internal Clients
-    self.configClients(config.genConfig.internalClientConfigs)
+    self.configClients(config.internalClientConfigs)
 
     # Configure Scheduler
-    self.configSched(config.genConfig.schedGenMode, config.genConfig.schedGenLimit)
+    self.configSched(config.schedConfig.schedGenMode, config.schedConfig.schedGenLimit)
 
-  def areAnyRunning(self):
+  def areAnyRunning(self)->bool:
     client0Running = self.isInternalClient0Running()
     client1Running = self.isInternalClient1Running()
     schedRunning = self.isSchedRunning()
     genRunning = self.isGenRunning()
     return any((client0Running, client1Running, schedRunning, genRunning))
 
+  def areAllRunning(self)->bool:
+    client0Running = self.isInternalClient0Running()
+    client1Running = self.isInternalClient1Running()
+    schedRunning = self.isSchedRunning()
+    genRunning = self.isGenRunning()
+    return all((client0Running, client1Running, schedRunning, genRunning))
 
   def enableAll(self):
     self.genEnable()
@@ -462,3 +465,8 @@ class OutputPacketizer(Core):
     self.internalClient1Disable()
     self.schedDisable()
     self.genDisable()
+
+class NullOutputPacketizer(OutputPacketizer, metaclass=UnimplementedMeta):
+  def __init__(self, outputPacketizerAddrOffset, fpgaWrFunction, fpgaRdFunction, generatorId:int):
+    outputPacketizerAddrBits = math.ceil(math.log(gen_mm.DBE_OUTPUT_PACKETIZER_SIZE,2))
+    NullCore.__init__(self, outputPacketizerAddrOffset, outputPacketizerAddrBits, fpgaWrFunction, fpgaRdFunction, regWidth=32)

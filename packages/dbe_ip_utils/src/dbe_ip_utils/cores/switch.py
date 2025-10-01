@@ -4,7 +4,7 @@
 # Copyright (C) 2025 Associated Universities, Inc. Washington DC, USA. 
 # Licensed under the 3-Clause BSD License Available from: https://opensource.org/license/bsd-3-clause
 ##################################################################################
-from dbe_ip_utils.cores.core import Core
+from dbe_ip_utils.cores.core import Core, NullCore, UnimplementedMeta
 from dbe_ip_utils.driver_utils.object_logging import LoggedObject
 from dbe_ip_utils.driver_utils.regs_utils import regParse, regCompile, vectorize
 import dbe_ip_utils.dbe_mmap.dbe_switch_consts as switch_mm
@@ -74,9 +74,9 @@ class SwitchConfig:
 #######################################################################
 #######################################################################
 # Class that specs the interactions with the eth_stats.vhd block in the FPGA but doesn't interact with the FPGA at all.
-# Used by the NullSwitchIngressPort and NullSwitchEgressPort classes when the corresponding Ingress/Egress Ports aren't included in the FPGA .
+# Used by the EmptySwitchIngressPort and EmptySwitchEgressPort classes when the corresponding Ingress/Egress Ports aren't included in the FPGA .
 # The other implementation of this class inherits some utility/status functions but mostly overrides the functions defined here.
-class NullSwitchStats(Core):
+class EmptySwitchStats(Core):
   def __init__(self, statsAddrOffset, fpgaWrFunction, fpgaRdFunction):
     statsAddrBits = math.ceil(math.log(switch_mm.ETH_STATS_SIZE,2))
     Core.__init__(self, statsAddrOffset, statsAddrBits, fpgaWrFunction, fpgaRdFunction, regWidth=32)
@@ -167,17 +167,17 @@ class NullSwitchStats(Core):
     portStatsStr += f"Drops  = {self.getPortDrops()}\n"
     return portStatsStr
 
-# Class that follows the interface established by NullSwitchStatus and interacts with the FPGA.
+# Class that follows the interface established by EmptySwitchStatus and interacts with the FPGA.
 # Used by the SwitchIngressPort and SwitchEgressPort classes when they ARE included in the FPGA.
-# Inherits some utility/status functions but mostly overrides the functions defined in NullSwitchStats.
-class SwitchStats(NullSwitchStats):
+# Inherits some utility/status functions but mostly overrides the functions defined in EmptySwitchStats.
+class SwitchStats(EmptySwitchStats):
   def __init__(self, statsAddrOffset, fpgaWrFunction, fpgaRdFunction):
-    NullSwitchStats.__init__(self, statsAddrOffset, fpgaWrFunction, fpgaRdFunction)
+    EmptySwitchStats.__init__(self, statsAddrOffset, fpgaWrFunction, fpgaRdFunction)
 
   ##################
   # Utilities
   ##################
-  # Inherited from NullSwitchStats
+  # Inherited from EmptySwitchStats
 
   ##################
   # Port Stats
@@ -360,7 +360,7 @@ class SwitchStats(NullSwitchStats):
   ##################
   # Status
   ##################
-  # Inherited from NullSwitchStats
+  # Inherited from EmptySwitchStats
 
 #######################################################################
 #######################################################################
@@ -370,13 +370,13 @@ class SwitchStats(NullSwitchStats):
 # Class that specs the interactions with the ingress_port.vhd block in the FPGA but doesn't interact with the FPGA at all.
 # Used by the Switch class when the corresponding Ingress Ports aren't included in the FPGA.
 # The other implementation of this class inherits some utility/status functions but mostly overrides the functions defined here.
-class NullSwitchIngressPort(Core):
+class EmptySwitchIngressPort(Core):
   def __init__(self, ingPortAddrOffset, fpgaWrFunction, fpgaRdFunction, ingPortId:int, numStreams:int):
     ingPortAddrBits = math.ceil(math.log(switch_mm.DBE_SWITCH_INGRESS_PORT_SIZE,2))
     Core.__init__(self, ingPortAddrOffset, ingPortAddrBits, fpgaWrFunction, fpgaRdFunction, regWidth=32)
     self.ingPortId = ingPortId
     self.numStreams = numStreams
-    self.portStats = NullSwitchStats(switch_mm.ADDR_DBE_SWITCH_INGRESS_PORT_ETH_STATS, self.write, self.read)
+    self.portStats = EmptySwitchStats(switch_mm.ADDR_DBE_SWITCH_INGRESS_PORT_ETH_STATS, self.write, self.read)
 
   ################################
   # Utilities
@@ -399,19 +399,19 @@ class NullSwitchIngressPort(Core):
   def configAll(self, ingPortConfig:SwitchIngressPortConfig):
     pass
 
-# Class that follows the interface established by NullSwitchIngressPort and interacts with the FPGA.
+# Class that follows the interface established by EmptySwitchIngressPort and interacts with the FPGA.
 # Used by the Switch class when the corresponding Ingress Ports ARE included in the FPGA.
-# Inherits some utility/status functions but mostly overrides the functions defined in NullSwitchIngressPort.
-class SwitchIngressPort(NullSwitchIngressPort):
+# Inherits some utility/status functions but mostly overrides the functions defined in EmptySwitchIngressPort.
+class SwitchIngressPort(EmptySwitchIngressPort):
   def __init__(self, ingPortAddrOffset, fpgaWrFunction, fpgaRdFunction, ingPortId:int, numStreams:int):
-    NullSwitchIngressPort.__init__(self, ingPortAddrOffset, fpgaWrFunction, fpgaRdFunction, ingPortId, numStreams)
+    EmptySwitchIngressPort.__init__(self, ingPortAddrOffset, fpgaWrFunction, fpgaRdFunction, ingPortId, numStreams)
     # Need override self.portStats with the version of SwitchStats that interacts with the FPGA
     self.portStats = SwitchStats(switch_mm.ADDR_DBE_SWITCH_INGRESS_PORT_ETH_STATS, self.write, self.read)
 
   ################################
   # Utilities
   ################################
-  # Inherit from NullSwitchIngressPort
+  # Inherit from EmptySwitchIngressPort
 
   ################################
   # Config
@@ -469,12 +469,12 @@ class SwitchIngressPort(NullSwitchIngressPort):
 # Class that specs the interactions with the egress_port.vhd block in the FPGA but doesn't interact with the FPGA at all.
 # Used by the Switch class when the corresponding Egress Ports aren't included in the FPGA.
 # The other implementation of this class inherits some utility/status functions but mostly overrides the functions defined here.
-class NullSwitchEgressPort(Core):
+class EmptySwitchEgressPort(Core):
   def __init__(self, egrPortAddrOffset, fpgaWrFunction, fpgaRdFunction, egrPortId:int):
     egrPortAddrBits = math.ceil(math.log(switch_mm.DBE_SWITCH_EGRESS_PORT_SIZE,2))
     Core.__init__(self, egrPortAddrOffset, egrPortAddrBits, fpgaWrFunction, fpgaRdFunction, regWidth=32)
     self.egrPortId = egrPortId
-    self.portStats = NullSwitchStats(switch_mm.ADDR_DBE_SWITCH_EGRESS_PORT_ETH_STATS, self.write, self.read)
+    self.portStats = EmptySwitchStats(switch_mm.ADDR_DBE_SWITCH_EGRESS_PORT_ETH_STATS, self.write, self.read)
 
   def anyErrors(self)->bool:
     return False
@@ -486,12 +486,12 @@ class NullSwitchEgressPort(Core):
     errStr += f"N/A\n"
     return errStr
 
-# Class that follows the interface established by NullSwitchEgressPort and interacts with the FPGA.
+# Class that follows the interface established by EmptySwitchEgressPort and interacts with the FPGA.
 # Used by the Switch class when the corresponding Ingress Ports ARE included in the FPGA.
-# Inherits some utility/status functions but mostly overrides the functions defined in NullSwitchEgressPort.
+# Inherits some utility/status functions but mostly overrides the functions defined in EmptySwitchEgressPort.
 class SwitchEgressPort(Core):
   def __init__(self, egrPortAddrOffset, fpgaWrFunction, fpgaRdFunction, egrPortId:int):
-    NullSwitchEgressPort.__init__(self, egrPortAddrOffset, fpgaWrFunction, fpgaRdFunction, egrPortId)
+    EmptySwitchEgressPort.__init__(self, egrPortAddrOffset, fpgaWrFunction, fpgaRdFunction, egrPortId)
     # Need override self.portStats with the version of SwitchStats that interacts with the FPGA
     self.portStats = SwitchStats(switch_mm.ADDR_DBE_SWITCH_EGRESS_PORT_ETH_STATS, self.write, self.read)
 
@@ -591,7 +591,7 @@ class Switch(Core):
       else:
         # Replace the port with a copy of the class that doesn't interact with hardware
         self.debugMsg(f"Ingress from {ip} is disabled in the FPGA; replacing DBE Switch Ingress Port {ip} with null version that doesn't interact with the FPGA")
-        self.ingPorts[ip] = NullSwitchIngressPort(switch_mm.ADDR_DBE_SWITCH_ING_PORTS + (ip * switch_mm.DBE_SWITCH_ING_PORTS_0_ING_PORT_SIZE) , self.write, self.read, ip, self.numStreams)
+        self.ingPorts[ip] = EmptySwitchIngressPort(switch_mm.ADDR_DBE_SWITCH_ING_PORTS + (ip * switch_mm.DBE_SWITCH_ING_PORTS_0_ING_PORT_SIZE) , self.write, self.read, ip, self.numStreams)
 
     for ep in range(self.numPorts):
       if(self.egrAllowed[ep]==1):
@@ -599,7 +599,7 @@ class Switch(Core):
       else:
         # Replace the port with a copy of the class that doesn't interact with hardware
         self.debugMsg(f"Egress from {ep} is disabled in the FPGA; replacing DBE Switch Egress Port {ep} with null version that doesn't interact with the FPGA")
-        self.egrPorts[ep] = NullSwitchEgressPort(switch_mm.ADDR_DBE_SWITCH_EGR_PORTS + (ep * switch_mm.DBE_SWITCH_EGR_PORTS_0_EGR_PORT_SIZE) , self.write, self.read, ep)
+        self.egrPorts[ep] = EmptySwitchEgressPort(switch_mm.ADDR_DBE_SWITCH_EGR_PORTS + (ep * switch_mm.DBE_SWITCH_EGR_PORTS_0_EGR_PORT_SIZE) , self.write, self.read, ep)
 
   ################################
   # Config of entire Switch
@@ -683,3 +683,24 @@ class Switch(Core):
       portStatsStr += self.egrPorts[egrPortId].portStats.getPortStatsInfo()
 
     return portStatsStr
+
+# Unimplemented version of Switch which throws an exception when attempting to use any public-facing API of the Switch class
+class NullSwitch(Switch, metaclass=UnimplementedMeta):
+  def __init__(self, switchAddrOffset, fpgaWrFunction, fpgaRdFunction):
+    switchAddrBits = math.ceil(math.log(switch_mm.DBE_SWITCH_SIZE,2))
+    # Override functions inherited by Core via Switch with those of NullCore
+    NullCore.__init__(self, switchAddrOffset, switchAddrBits, fpgaWrFunction, fpgaRdFunction, regWidth=32)
+
+    self.maxNumPorts = 4
+
+    # Create some default to establish the variable but init them from reg reads
+    # This this after Core.__init__(...) to inherit read/write functions
+    self.configuredPorts = 0
+    self.numPorts = 0
+    self.ingAllowed = []
+    self.egrAllowed = []
+    self.hairpinAllowed = []
+    self.numStreams = 0
+
+    self.ingPorts = [None] * self.maxNumPorts
+    self.egrPorts = [None] * self.maxNumPorts

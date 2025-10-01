@@ -13,11 +13,79 @@
 # Licensed under the 3-Clause BSD License Available from: https://opensource.org/license/bsd-3-clause
 ################################################################################
 from abc import abstractmethod
+import inspect
 from dbe_ip_utils.driver_utils.object_logging import UnloggedObject, LoggedObject
 from dbe_ip_utils.driver_utils.regs_utils import regCompile
 import dbe_ip_utils.dbe_mmap.aximm_reset_consts as resets_mm
 
-class Core(UnloggedObject):
+class UnimplementedException(Exception):
+  def __init__(self, message:str):
+    super().__init__(message)
+
+# Metaclass that wraps methods of a class with exception functionality
+# Used to assured that any public-facing API isn't called by a null version of a class
+class UnimplementedMeta(type):
+  def createPreemptionFunction(unimplementedClassName:str, unimplementedFunctionName:str):
+    def preempt(*args, **kwargs):
+      raise UnimplementedException(f"Called {unimplementedFunctionName}(...) using {unimplementedClassName}")
+
+    return preempt
+
+  def __new__(mcs, classname, bases, body):
+    # For the current class
+    for name, value in body.items():
+      if(not inspect.isfunction(value) or name=="__init__" or "__" in name):
+        pass
+      else:
+        body[name] = mcs.createPreemptionFunction(classname, name)
+
+    # For the parent class
+    for name, value in bases[0].__dict__.items():
+      if(not inspect.isfunction(value) or name=="__init__" or "__" in name):
+        pass
+      else:
+        body[name] = mcs.createPreemptionFunction(classname, name)
+    return super(UnimplementedMeta, mcs).__new__(mcs, classname, bases, body)
+
+class CorePrototype(UnloggedObject):
+  @abstractmethod
+  def __init__(self, coreAddressOffset, coreAddrBits, fpgaWrFunction, fpgaRdFunction, regWidth=32):
+    pass
+
+  @abstractmethod
+  def _validateAddrOffset(self,addrOffset):
+    pass
+
+  @abstractmethod
+  def write(self, wrAddrOffset:int, wrData:int, wrWidth:int = None):
+    pass
+
+  @abstractmethod
+  def read(self, rdAddrOffset:int, rdParseOffset:int=None, rdParseWidth:int=None, rdWidth:int = None)->int:
+    pass
+
+  @abstractmethod
+  def readModifyWrite(self, addrOffset:int, insertData:int, insertOffset:int, insertWidth:int, rdWrWidth:int = None):
+    pass
+
+class NullCore(CorePrototype):
+  @abstractmethod
+  def __init__(self, coreAddressOffset, coreAddrBits, fpgaWrFunction, fpgaRdFunction, regWidth=32):
+    pass
+
+  def _validateAddrOffset(self,addrOffset):
+    pass
+
+  def write(self, wrAddrOffset:int, wrData:int, wrWidth:int = None):
+    pass
+
+  def read(self, rdAddrOffset:int, rdParseOffset:int=None, rdParseWidth:int=None, rdWidth:int = None)->int:
+    pass
+
+  def readModifyWrite(self, addrOffset:int, insertData:int, insertOffset:int, insertWidth:int, rdWrWidth:int = None):
+    pass
+
+class Core(CorePrototype):
   @abstractmethod
   def __init__(self, coreAddressOffset, coreAddrBits, fpgaWrFunction, fpgaRdFunction, regWidth=32):
     self.coreAddressOffset = coreAddressOffset
@@ -31,7 +99,7 @@ class Core(UnloggedObject):
     self.regNibbles = self.regWidth//4
     self.fpgaWrFunction = fpgaWrFunction
     self.fpgaRdFunction = fpgaRdFunction
-    super().__init__()
+    super().__init__(self.coreAddressOffset, self.coreAddrBits, self.fpgaWrFunction, self.fpgaRdFunction, self.regWidth)
 
   def _validateAddrOffset(self,addrOffset):
     if(addrOffset<self.minAddrOffset or addrOffset>self.maxAddrOffset):

@@ -44,6 +44,9 @@ class Version(Core):
     mainbuild = regParse(rdReg, ver_mm.AXIMM_FPGA_VERSION_BUILD_HH_MM_SS_MAIN_BRANCH_OFFSET, ver_mm.AXIMM_FPGA_VERSION_BUILD_HH_MM_SS_MAIN_BRANCH_WIDTH, self.regWidth)
     return (autobuild, releasebuild, devbuild, mainbuild)
 
+  def getBuildOptions(self)->int:
+    return self.read(ver_mm.ADDR_AXIMM_FPGA_VERSION_BUILD_OPTIONS)
+
   def getSemanticVersion(self)->str:
     # Read and parse build version reg
     rdReg = self.read(ver_mm.ADDR_AXIMM_FPGA_VERSION_SEMANTIC_VERSION)

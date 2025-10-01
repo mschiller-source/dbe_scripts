@@ -11,10 +11,6 @@
 from abc import ABC, abstractmethod
 import logging, inspect, functools
 
-# Function to inspect callable attributes of a class
-def inspectMethods(cls):
-  return [func for func in dir(cls) if callable(getattr(cls, func))]
-
 # General function to add logging as a pre-hook to an object's method call
 # assuming the caller of callLogging has a function called "_debugCalls(self, debugStr)"
 # implemented as a part of its class
@@ -68,9 +64,13 @@ class LoggingPrototype:
 
 # Metaclass that wraps methods of a class with callLogging functionality before calling the method
 class CallLoggingMeta(type):
+  # Function to inspect callable attributes of a class
+  def inspectMethods(cls):
+    return [func for func in dir(cls) if callable(getattr(cls, func))]
+
   def __new__(mcs, classname, bases, body):
     for name, value in body.items():
-      if(not inspect.isfunction(value) or (name in inspectMethods(LoggingPrototype))):
+      if(not inspect.isfunction(value) or (name in mcs.inspectMethods(LoggingPrototype))):
         pass
       else:
         body[name] = callLogging(value)
