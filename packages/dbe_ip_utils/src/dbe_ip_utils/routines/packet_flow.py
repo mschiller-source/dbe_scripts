@@ -102,7 +102,7 @@ def getAdvancedOutputPacketizerInternalClientConfig(numStreams:int,
 # Each output packetizer attempts to forward traffic to the Ethernet MAC port with matching port ID
 # I.e. Output Packetizer 0 --> Eth MAC 0
 #      Output Packetizer 1 --> Eth MAC 1
-def getDbeOutputPacketizerConfig(dbe:DbeFpga, outputPacketizerId:int, numGenStreams:int, packetSize:int)->OutputPacketizerConfig:
+def getDbeOutputPacketizerConfig(dbe:DbeFpga, outputPacketizerId:int, numStreams:int, packetSize:int)->OutputPacketizerConfig:
     if(outputPacketizerId not in range(len(dbe.outputPacketizer))):
         raise Exception(f"DBE FPGA currently implements {len(dbe.outputPacketizer)} Output Packetizers; Output Packetizer with outputPacketizerId={outputPacketizerId} currently unsupported.")
 
@@ -139,7 +139,7 @@ def getDbeOutputPacketizerConfig(dbe:DbeFpga, outputPacketizerId:int, numGenStre
     for stream in range(dbe.outputPacketizer[outputPacketizerId].numStreams):
         basicGenConfig.addStreamConfig(OutputPacketizerStreamConfig())
         # Populate stream config
-        if(stream<numGenStreams):
+        if(stream<numStreams):
             # Part of the requested number of streams
             basicGenConfig.streamConfigs[stream].streamValid          = 1
             basicGenConfig.streamConfigs[stream].streamId             = stream
@@ -193,7 +193,7 @@ def getDbeOutputPacketizerConfig(dbe:DbeFpga, outputPacketizerId:int, numGenStre
 # Port 1 (Eth MAC 1)           --> X Not Configured (to prevent amplication of traffic via external connection to Eth MAC 0)
 # Port 2 (Output Packetizer 0) --> Port 0 (Eth MAC 0)
 # Port 3 (Output Packetizer 1) --> Port 1 (Eth MAC 1)
-def getDbeSwitchConfig(dbe:DbeFpga, numSwitchStreams:int)->OutputPacketizerConfig:
+def getDbeSwitchConfig(dbe:DbeFpga, numStreams:int)->OutputPacketizerConfig:
     ###########################################
     # Basic Switch Config
     ###########################################
@@ -250,7 +250,7 @@ def getDbeSwitchConfig(dbe:DbeFpga, numSwitchStreams:int)->OutputPacketizerConfi
     # Populate an entry for each stream configured in the basic generator config
     for index in range(dbe.switch.numStreams):
         basicSwitchConfig.ingPortConfigs[ingPortIndex].addLookupEntry(SwitchLookupEntry())
-        if(index<numSwitchStreams):
+        if(index<numStreams):
             basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[index].valid     = 1
             basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[index].entryId   = index
             basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[index].egrPortId = 0
@@ -276,7 +276,7 @@ def getDbeSwitchConfig(dbe:DbeFpga, numSwitchStreams:int)->OutputPacketizerConfi
     # Populate an entry for each stream configured in the basic generator config
     for index in range(dbe.switch.numStreams):
         basicSwitchConfig.ingPortConfigs[ingPortIndex].addLookupEntry(SwitchLookupEntry())
-        if(index<numSwitchStreams):
+        if(index<numStreams):
             basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[index].valid     = 1
             basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[index].entryId   = index
             basicSwitchConfig.ingPortConfigs[ingPortIndex].luEntries[index].egrPortId = 1

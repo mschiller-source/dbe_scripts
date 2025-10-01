@@ -378,7 +378,7 @@ if __name__=="__main__":
         valid_arg=True
 
     if(args.switch_status):
-        for ep in range(dbe.switch.numEgrPorts):
+        for ep in range(dbe.switch.numPorts):
           print(dbe.switch.egrPorts[ep].getStatusInfo())
         valid_arg=True
 

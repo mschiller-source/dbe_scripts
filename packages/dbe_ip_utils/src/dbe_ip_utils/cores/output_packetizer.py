@@ -131,7 +131,6 @@ class OutputPacketizerInternalClientConfig:
     self.queueUpdateBytes = 0
 
   def __str__(self):
-    print("Trying to make Internal Client Gen Config string")
     clientConfigStr = f"Internal Client {self.clientId} Generation Config\n"
     clientConfigStr += f"self.genMode           = {self.genMode}\n"
     clientConfigStr += f"self.genNumStreams     = {self.genNumStreams}\n"
@@ -148,8 +147,7 @@ class OutputPacketizerSchedConfig:
     self.schedGenLimit = 0
 
   def __str__(self):
-    print("Trying to make Gen Config string")
-    schedConfigStr += f"Sched Generation Config\n"
+    schedConfigStr = f"Sched Generation Config\n"
     schedConfigStr += f"self.schedGenMode = {self.schedGenMode}\n"
     schedConfigStr += f"self.schedGenLimit = {self.schedGenLimit}\n"
     return schedConfigStr

@@ -652,13 +652,13 @@ class Switch(Core):
         portStatsStr += f"Ingress Port {ip}\n"
         # Filter out Simplified version which return None for all functions
         if(self.ingAllowed[ip]==0):
-          portStatsStr += "(Ingress disabled in HW)"
+          portStatsStr += "(Ingress disabled in HW)\n"
         portStatsStr += self.ingPorts[ip].portStats.getPortStatsInfo()
     else:
       portStatsStr += f"Ingress Port {ingPortId}\n"
         # Filter out Simplified version which return None for all functions
       if(self.ingAllowed[ingPortId]==0):
-        portStatsStr += "(Ingress disabled in HW)"
+        portStatsStr += "(Ingress disabled in HW)\n"
       portStatsStr += self.ingPorts[ingPortId].portStats.getPortStatsInfo()
 
     return portStatsStr
@@ -673,13 +673,13 @@ class Switch(Core):
       for ep in range(self.numPorts):
         portStatsStr += f"Egress Port {ep}\n"
         if(self.egrAllowed[ep]==0):
-          portStatsStr += "(Egress disabled in HW)"
+          portStatsStr += "(Egress disabled in HW)\n"
         portStatsStr += self.egrPorts[ep].portStats.getPortStatsInfo()
     else:
       portStatsStr += f"Egress Port {egrPortId}\n"
       # Filter out Simplified version which return None for all functions
       if(self.egrAllowed[egrPortId]==0):
-        portStatsStr += "(Egress disabled in HW)"
+        portStatsStr += "(Egress disabled in HW)\n"
       portStatsStr += self.egrPorts[egrPortId].portStats.getPortStatsInfo()
 
     return portStatsStr
