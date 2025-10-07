@@ -212,18 +212,56 @@ dbe.version.enableDebugging(LoggedObject.DEBUG_MSGS)
 
 ## Integration with cocotb
 
-Two modules provide easy entry points to use this package with cocotb: 
-1. `dbe_ip_utils.sessions.cocotb_session` contains classes that act as the interface between `dbe_ip_utils.fpgas` and cocotb. 
-Of particular interest is `CocotbAxiLiteSession` which uses the AXI bus abstractions provided by cocotb.
-2. `dbe_ip_utils.fpgas.cocotb_fpga` contains classes that acts as the interface between `dbe_ip_utils.cores` and `dbe_ip_utils.sessions`. 
-Of particular interest is `CocotbDut` which help limit the scope of the Python code touched by the testbench. 
-The `CocotbDut` constructur requires that a `Session` and a `Core` be passed in. 
-The typical method of accessing the `Core` function calls can be followed after acquiring a `CocotbDut` instance. 
-Note that `CocotbDut` stores the DUT `Core` using `self.dut` so may be accessed via `objectInstane.dut.<function call>`. 
-When preparing a `Core` for use with a `CocotbDut`, the `fpgaWrFunction` and `fpgaRdFunction` pointers must be temporarily be set to `None` since these functions are not yet available. 
-`CocotbDut` is responsible for assigning those function pointers during initialization.
+This package integrates with cocotb allowing for complex config in a testbench, cosimulation of the `dbe_ip_utils` package, 
+and establishes a sole source of truth between simulation and on-target testing.
 
-This allows for complex config in a testbench, cosimulation of the `dbe_ip_utils` package, and provides reusability of the `dbe_ip_utils` package.
+To setup `dbe_ip_utils` in a cocotb testbench, take the following steps.
+1. Instantiate a `Session` from `dbe_ip_utils.sessions.cocotb_session`. This module contains classes that act as the interface between `dbe_ip_utils.fpgas` and cocotb. 
+Of particular interest is `CocotbAxiLiteSession` which uses the AXI bus abstractions provided by cocotb. It is convenient to provide a unique 
+AXI bus per `Core` in the testbench. This allows for a direct connection from the AXI bus to the instance in HDL without recreating 
+the entire address space to manage address offsets.
+2. Instantiate an `Fpga` from `dbe_ip_utils.fpgas.cocotb_fpga`. This module contains classes that acts as the interface between `dbe_ip_utils.cores` and `dbe_ip_utils.sessions`. 
+Of particular interest is `CocotbCoreInterface` which inherits from `Fpga`. This class allows you to dynamically add `Cores` of interest 
+acting as a container class if desired. However, there is little benefit from adding the `Cores` to this class since the `Cores` themselves are 
+instantiated in the testbench Python environment and can be used directly. The primary need for this class is to maintain the interface expectations 
+of the `Cores` whose constructors need read and write functions of the variety provided by the `Fpga` class.
+3. The `dbe_ip_utils` package is written without use of the `async` keyword which is required of cocotb coroutines which utilize `await`. 
+To appropriately use the `dbe_ip_utils` package with cocotb, all `dbe_ip_utils` function calls that ultimately 
+use a class from `dbe_ip_utils.sessions.cocotb_session` must use a special wrapping function. 
+The entire function must be called using `await cocotb.external(<function>)(<args>)`.
 
+```python
+  # Setup the AXI bus
+  switch_aximm = AxiLiteMaster(AxiLiteBus.from_prefix(entity=dut, prefix="switch_aximm"), dut.axi_clk, dut.switch_aximm_reset)
+
+  # Create a session, fpga, and core (DBE Switch) for this testbench
+  tbAddrBits = math.ceil(math.log(switch_mm.DBE_SWITCH_SIZE,2))
+  tbRegWdith = 32
+  switchSession = CocotbAxiLiteSession(switch_aximm, tbAddrBits)
+  dutPyIf = CocotbCoreInterface(switchSession, tbAddrBits, tbRegWdith) # Only really needed so the Switch class can get read/write functions
+
+  # Since the dbe_ip_utils Switch code reads cheby regs to initialize itself, the AXI bus must be ready to use before calling the constructor
+  # Release aximm_resets
+  await reset_dut(resetsig=dut.switch_aximm_reset,clksig=dut.axi_clk, duration_ns=500)
+
+  # Since the dbe_ip_utils Switch code reads cheby regs to initialize itself, call the constructor using cocotb.external(...)(...)
+  dbeSwitchCore = await cocotb.external(Switch)(switchAddrOffset=0, fpgaWrFunction=dutPyIf.write, fpgaRdFunction=dutPyIf.read)
+
+  # Add DBE Switch Core to dutPyIf
+  dutPyIf.addCore("switch", dbeSwitchCore)
+
+  # Configure the switch by calling Switch class functions directly (bypass dutPyIf)
+  await cocotb.external(dbeSwitchCore.configAll)(switchConfig)
+```
+
+>>> [!note]
+In the example above, the instantiation of the `CocotbCoreInterface` happens prior to instantiation of the `Core`. 
+This is a deconstructed version of what other `Fpga` classes like `DbeFpga` do. They instantiate `Cores` during their own `__init__` function. 
+This is because a `Core` requires read and write functions of the variety provided by an `Fpga`. 
+As such, a `CocotbCoreInterface` must exist prior to instantiating a `Core` to succesfully provide read and write functions.
+>>>
+
+>>> [!note]
 Debugging using the methods described above works as expected with a minor exception. 
 You must use `dut._log.setLevel(logging.<level>)` to initialize the logger provided by cocotb instead of `logging.basicConfig(...)`. 
+>>>
