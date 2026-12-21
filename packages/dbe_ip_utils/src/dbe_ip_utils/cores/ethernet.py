@@ -125,6 +125,14 @@ class EthernetMacIpAdapter(Core):
       raise Exception(f"Upper address {upperAddr:#0X} is out of the range supported by {eth_mac_ip_adapter_mm.ETH_MAC_IP_ADAPTER_XCVR_REGS_CTRL_AVL_ADDR_EXT_WIDTH} bits for address extension")
     self.readModifyWrite(eth_mac_ip_adapter_mm.ADDR_ETH_MAC_IP_ADAPTER_XCVR_REGS_CTRL_AVL_ADDR_EXT, upperAddr, eth_mac_ip_adapter_mm.ETH_MAC_IP_ADAPTER_XCVR_REGS_CTRL_AVL_ADDR_EXT_OFFSET, eth_mac_ip_adapter_mm.ETH_MAC_IP_ADAPTER_XCVR_REGS_CTRL_AVL_ADDR_EXT_WIDTH)
 
+  def applyEthernetMacIpReconfigReset(self):
+    # Reset 0 = MAC IP reconfig_reset
+    self.axiResets.applyReset(0)
+
+  def releaseEthernetMacIpReconfigReset(self):
+    # Reset 0 = MAC IP reconfig_reset
+    self.axiResets.releaseReset(0)
+
   def applyEthernetMacIpGlobalReset(self):
     # Reset 1 = MAC IP arst_n
     self.axiResets.applyReset(1)
@@ -148,6 +156,15 @@ class EthernetMacIpAdapter(Core):
   def releaseEthernetMacIpRxReset(self):
     # Reset 3 = MAC IP rx_arst_n
     self.axiResets.releaseReset(3)
+
+  def applyMacTxClkReset(self):
+    # Reset 4 = the adapter's own logic in the MAC TX clock domain (o_mac_tx_clk_srst)
+    self.axiResets.applyReset(4)
+
+  def releaseMacTxClkReset(self):
+    # Reset 4 = the adapter's own logic in the MAC TX clock domain (o_mac_tx_clk_srst)
+    # It must be released for the adapter to pass any traffic
+    self.axiResets.releaseReset(4)
 
   # Enables both the TX and RX function to attached Ethernet MAC IP
   # Not currently possible to disable the port since the logic doesn't disable
