@@ -1,0 +1,27 @@
+# Runs the SiriusHDL testbenches in NVC with this commit of dbe_scripts in place of the
+# submodule commit, so a change here that breaks a testbench shows up here.
+#
+# The steps live in siriushdl (.github/workflows/nvc.yml), so they stay the same as that
+# repository's own CI.
+
+name: NVC
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# A newer push to the same branch or pull request cancels the run that is still going
+concurrency:
+  group: nvc-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  siriushdl:
+    uses: mschiller-source/siriushdl/.github/workflows/nvc.yml@main
+    with:
+      dbe_scripts_ref: ${{ github.sha }}
