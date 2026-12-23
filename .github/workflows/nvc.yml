@@ -6,10 +6,20 @@
 
 name: NVC
 
+# The SiriusHDL testbenches only use the dbe_ip_utils package, so a change elsewhere (the
+# board scripts, the READMEs) needs no simulation run. A run started by hand always runs.
 on:
   push:
     branches: [main]
+    paths:
+      - "packages/dbe_ip_utils/**"
+      - "!**.md"
+      - .github/workflows/nvc.yml
   pull_request:
+    paths:
+      - "packages/dbe_ip_utils/**"
+      - "!**.md"
+      - .github/workflows/nvc.yml
   workflow_dispatch:
 
 # A newer push to the same branch or pull request cancels the run that is still going
